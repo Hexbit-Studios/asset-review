@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { fileURLToPath } from 'node:url';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -7,7 +8,7 @@ import { parseSheetJson } from '../src/formats/sheetJson.ts';
 import { imageSize } from '../server/imageSize.ts';
 import { ReviewStore } from '../server/store.ts';
 
-const ex = (p: string) => new URL(`../examples/${p}`, import.meta.url).pathname;
+const ex = (p: string) => fileURLToPath(new URL(`../examples/${p}`, import.meta.url));
 
 describe('sheet JSON builder', () => {
   it('lays out a grid by columns × rows or by frame size, with margin and spacing', () => {

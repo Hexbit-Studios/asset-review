@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { fileURLToPath } from 'node:url';
 import fs from 'node:fs';
 import * as THREE from 'three';
 import { NodeIO } from '@gltf-transform/core';
@@ -9,7 +10,7 @@ describe('texture formats', () => {
   it('reads the Basis format of the KTX2 example textures', async () => {
     const doc = await new NodeIO()
       .registerExtensions([KHRTextureBasisu])
-      .read(new URL('../examples/models/crate_ktx2.glb', import.meta.url).pathname);
+      .read(fileURLToPath(new URL('../examples/models/crate_ktx2.glb', import.meta.url)));
     expect(doc.getRoot().listExtensionsRequired().map((e) => e.extensionName)).toContain('KHR_texture_basisu');
     const textures = doc.getRoot().listTextures();
     expect(textures.map((t) => [t.getName(), t.getMimeType(), ktx2SourceFormat(t.getImage()!)])).toEqual([
