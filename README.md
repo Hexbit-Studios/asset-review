@@ -160,6 +160,7 @@ pnpm build        # UI → dist/client, CLI + server → dist/node
 pnpm start        # run the built production server on ./examples
 pnpm test && pnpm typecheck
 pnpm fixtures     # regenerate examples/ (needs Blender for the Blender-made models)
+pnpm screenshots  # regenerate docs/screenshots from the examples (needs Chrome, or `npx playwright-core install chromium`)
 ```
 
 `node bin/asset-review.ts <dir> --dev` runs the CLI from source against any folder (Node 22.18+ runs the TypeScript directly).
