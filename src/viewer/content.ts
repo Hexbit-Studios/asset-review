@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import type { SpriteAsset } from '../formats/sprite.ts';
 import { ClipPlayback, FramePlayback, NullPlayback, SpinPlayback, type Playback } from './playback.ts';
 import { objectTexelDensity } from './texelDensity.ts';
+import { collectMorphs, morphGroupsByClip, type MorphGroup } from './morphs.ts';
 
 export type DisplayMode = 'shaded' | 'albedo' | 'wireframe' | 'checker' | 'normals';
 
@@ -84,6 +85,9 @@ export class ModelContent implements Content {
   private originals = new Map<THREE.Mesh, THREE.Material | THREE.Material[]>();
   private skeleton: THREE.SkeletonHelper | null = null;
   private mode: DisplayMode = 'shaded';
+  /** Objects with morph targets (shape keys), and which of them each clip animates. */
+  readonly morphs: MorphGroup[];
+  readonly morphsByClip: Map<string, Set<string>>;
 
   constructor(object: THREE.Object3D, clips: THREE.AnimationClip[]) {
     this.root = object;
@@ -95,6 +99,9 @@ export class ModelContent implements Content {
         this.originals.set(m, m.material);
       }
     });
+    // Before playback: the first clip may already be writing weights.
+    this.morphs = collectMorphs(object);
+    this.morphsByClip = morphGroupsByClip(this.morphs, clips);
     this.playback = clips.length ? new ClipPlayback(object, clips) : new NullPlayback();
   }
 
@@ -209,6 +216,10 @@ export class ModelContent implements Content {
       { label: 'Materials', value: String(materials.size) },
     ];
     if (bones) out.push({ label: 'Bones', value: String(bones) });
+    if (this.morphs.length) {
+      const n = this.morphs.reduce((sum, g) => sum + g.targets.length, 0);
+      out.push({ label: 'Morph targets', value: `${n} in ${this.morphs.length} ${this.morphs.length === 1 ? 'object' : 'objects'}` });
+    }
     if (Number.isFinite(td.density)) {
       const off = targetDensity ? Math.abs(Math.log2(td.density / targetDensity)) > 0.5 : false;
       out.push({

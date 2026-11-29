@@ -1,7 +1,7 @@
-import { useState, type ReactNode, type RefObject } from 'react';
-import { Plus, RotateCcw, Save, Trash2, X } from 'lucide-react';
-import type { LightRig } from '../../shared/types.ts';
-import { BUILTIN_LABELS, BUILTIN_RIGS, cloneRig, isBuiltin, presetNameError, type Lighting } from '../viewer/lighting.ts';
+import { useEffect, useState, type ReactNode, type RefObject } from 'react';
+import { Pencil, Plus, RotateCcw, Save, Trash2, X } from 'lucide-react';
+import type { BloomSettings, LightRig } from '../../shared/types.ts';
+import { BUILTIN_LABELS, BUILTIN_RIGS, cloneRig, isBuiltin, presetNameError, renameKey, type Lighting } from '../viewer/lighting.ts';
 import type { Viewer, ViewerSettings } from '../viewer/Viewer.ts';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -27,17 +27,23 @@ export function LightingEditor(props: {
   onViewer: (patch: Partial<ViewerSettings>) => void;
   onSaveProject: (preset: Lighting, rig: LightRig) => Promise<void>;
   onDeleteProject: (preset: Lighting) => Promise<void>;
+  /** Rename the project copy of a preset in review.config.json. */
+  onRenameProject: (from: Lighting, to: Lighting) => Promise<void>;
 }) {
   const v = props.viewer.current;
   const [saving, setSaving] = useState(false);
-  const [newName, setNewName] = useState<string | null>(null);
-  if (!v) return null;
+  // The name field, when open: for a new preset or for renaming the active one.
+  const [naming, setNaming] = useState<{ mode: 'new' | 'rename'; value: string } | null>(null);
   const preset = props.settings.lighting;
+  // Switching presets closes the name field (a rename is always of the active preset).
+  useEffect(() => setNaming(null), [preset]);
+  if (!v) return null;
   const rig = v.rigFor(preset);
   const source = v.rigSource(preset);
   const hasProject = !!v.projectRigs[preset];
   const builtin = isBuiltin(preset);
-  const nameError = newName === null ? null : presetNameError(newName, v.presetNames());
+  const nameError =
+    naming === null ? null : presetNameError(naming.value, v.presetNames(), naming.mode === 'rename' ? preset : undefined);
   const isNew = source === 'browser' && !builtin && !hasProject;
 
   const update = (fn: (r: LightRig) => void) => {
@@ -50,12 +56,28 @@ export function LightingEditor(props: {
     props.onViewer({ lightRigs: rest });
   };
   const createPreset = () => {
-    if (newName === null || nameError) return;
-    const name = newName.trim();
+    if (naming === null || nameError) return;
+    const name = naming.value.trim();
     // A new preset starts as a copy of whatever is active now.
     props.onViewer({ lighting: name, lightRigs: { ...props.settings.lightRigs, [name]: cloneRig(rig) } });
-    setNewName(null);
+    setNaming(null);
   };
+  const renamePreset = async () => {
+    if (naming === null || nameError || builtin) return;
+    const to = naming.value.trim();
+    setSaving(true);
+    try {
+      // Project copy first: if writing the config fails, nothing is renamed.
+      if (hasProject) await props.onRenameProject(preset, to);
+      // Read the latest browser edits from the viewer (the await may have let them change).
+      const rigs = props.viewer.current?.settings.lightRigs ?? props.settings.lightRigs;
+      props.onViewer({ lighting: to, lightRigs: renameKey(rigs, preset, to) });
+      setNaming(null);
+    } finally {
+      setSaving(false);
+    }
+  };
+  const submitName = () => (naming?.mode === 'rename' ? renamePreset() : createPreset());
   const deletePreset = async () => {
     const where = hasProject ? ' from this browser and from review.config.json' : '';
     if (!confirm(`Delete the "${preset}" lighting preset${where}?`)) return;
@@ -64,18 +86,7 @@ export function LightingEditor(props: {
     if (hasProject) await props.onDeleteProject(preset);
   };
 
-  const badge =
-    source === 'browser' ? (
-      <Badge variant="outline" className="border-warning text-warning">
-        {isNew ? 'new' : 'edited'}
-      </Badge>
-    ) : source === 'project' ? (
-      <Badge variant="outline" className="border-success text-success">
-        project
-      </Badge>
-    ) : (
-      <Badge variant="outline">built-in</Badge>
-    );
+  const badge = <SourceBadge source={source} isNew={isNew} />;
 
   return (
     <Section
@@ -222,11 +233,26 @@ export function LightingEditor(props: {
         )}
       </div>
 
-      {newName === null ? (
+      {naming === null ? (
         <div className="flex flex-wrap gap-2">
-          <Button size="sm" variant="outline" onClick={() => setNewName('')} title="Create a new preset starting from the current lighting">
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => setNaming({ mode: 'new', value: '' })}
+            title="Create a new preset starting from the current lighting"
+          >
             <Plus /> New preset
           </Button>
+          {!builtin && (
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => setNaming({ mode: 'rename', value: preset })}
+              title={hasProject ? 'Rename this preset here and in review.config.json' : 'Rename this custom preset'}
+            >
+              <Pencil /> Rename
+            </Button>
+          )}
           {!builtin && (
             <Button size="sm" variant="destructive" onClick={deletePreset} title="Delete this custom preset">
               <Trash2 /> Delete preset
@@ -239,26 +265,113 @@ export function LightingEditor(props: {
             autoFocus
             className="h-8"
             placeholder="Preset name, e.g. rainy alley"
-            value={newName}
-            aria-invalid={newName.trim() !== '' && !!nameError}
-            onChange={(e) => setNewName(e.target.value)}
+            aria-label={naming.mode === 'rename' ? `New name for ${preset}` : 'Name for the new preset'}
+            value={naming.value}
+            aria-invalid={naming.value.trim() !== '' && !!nameError}
+            onFocus={(e) => naming.mode === 'rename' && e.target.select()}
+            onChange={(e) => setNaming({ ...naming, value: e.target.value })}
             onKeyDown={(e) => {
-              if (e.key === 'Enter') createPreset();
-              if (e.key === 'Escape') setNewName(null);
+              if (e.key === 'Enter') submitName();
+              if (e.key === 'Escape') setNaming(null);
             }}
           />
-          {newName.trim() !== '' && nameError && <p className="text-xs text-destructive">{nameError}</p>}
+          {naming.value.trim() !== '' && naming.value.trim() !== preset && nameError && <p className="text-xs text-destructive">{nameError}</p>}
           <div className="flex items-center gap-2">
-            <Button size="sm" disabled={!!nameError} onClick={createPreset}>
-              Create
+            <Button size="sm" disabled={!!nameError || saving} onClick={submitName}>
+              {naming.mode === 'rename' ? (saving ? 'Renaming…' : 'Rename') : 'Create'}
             </Button>
-            <Button size="sm" variant="ghost" onClick={() => setNewName(null)}>
+            <Button size="sm" variant="ghost" onClick={() => setNaming(null)}>
               Cancel
             </Button>
-            <span className="text-xs text-muted-foreground">Starts as a copy of {builtin ? BUILTIN_LABELS[preset] : preset}.</span>
+            <span className="text-xs text-muted-foreground">
+              {naming.mode === 'rename'
+                ? hasProject
+                  ? 'Also renames it in review.config.json.'
+                  : 'Only in this browser.'
+                : `Starts as a copy of ${builtin ? BUILTIN_LABELS[preset] : preset}.`}
+            </span>
           </div>
         </div>
       )}
+    </Section>
+  );
+}
+
+type Source = keyof typeof SOURCE_LABEL;
+
+function SourceBadge({ source, isNew }: { source: Source; isNew?: boolean }) {
+  return source === 'browser' ? (
+    <Badge variant="outline" className="border-warning text-warning">
+      {isNew ? 'new' : 'edited'}
+    </Badge>
+  ) : source === 'project' ? (
+    <Badge variant="outline" className="border-success text-success">
+      project
+    </Badge>
+  ) : (
+    <Badge variant="outline">built-in</Badge>
+  );
+}
+
+/**
+ * Bloom strength / threshold / radius. Like lighting: edits are live and kept in this browser,
+ * "Save to project" writes them to review.config.json as everyone's default.
+ */
+export function BloomEditor(props: {
+  viewer: RefObject<Viewer | null>;
+  /** Re-render when the viewer's settings change. */
+  settings: ViewerSettings;
+  onViewer: (patch: Partial<ViewerSettings>) => void;
+  /** Current project values (review.config.json `bloom`), if any. */
+  project: Partial<BloomSettings> | undefined;
+  onSaveProject: (bloom: BloomSettings) => Promise<void>;
+}) {
+  const [saving, setSaving] = useState(false);
+  const v = props.viewer.current;
+  if (!v) return null;
+  const b = v.bloomValues();
+  const source = v.bloomSource();
+  const hasProject = !!props.project && Object.keys(props.project).length > 0;
+  // Edits always store all three values, so the browser copy is complete on its own.
+  const edit = (patch: Partial<BloomSettings>) => {
+    const next = { ...b, ...patch };
+    props.onViewer({ bloomStrength: next.strength, bloomThreshold: next.threshold, bloomRadius: next.radius });
+  };
+  const dropBrowserEdits = () => props.onViewer({ bloomStrength: undefined, bloomThreshold: undefined, bloomRadius: undefined });
+
+  return (
+    <Section id="bloom" title="Bloom" extra={<SourceBadge source={source} />}>
+      <p className="text-xs text-muted-foreground">{SOURCE_LABEL[source]}</p>
+      <Slider label="Strength" min={0} max={3} step={0.05} value={b.strength} onChange={(x) => edit({ strength: x })} />
+      <Slider label="Threshold" min={0} max={2} step={0.05} value={b.threshold} onChange={(x) => edit({ threshold: x })} />
+      <Slider label="Radius" min={0} max={1} step={0.05} value={b.radius} onChange={(x) => edit({ radius: x })} />
+      <p className="text-xs text-muted-foreground">
+        Only pixels brighter than the threshold glow. Emissive materials above 1.0 (Blender Emission Strength &gt; 1) bloom; unlit sprites top out
+        at 1.0, so lower the threshold to make sprite neon glow.
+      </p>
+      <div className="flex flex-wrap gap-2">
+        <Button
+          size="sm"
+          disabled={saving || source === 'project'}
+          title="Write these bloom values to review.config.json so they're the default for everyone using this folder"
+          onClick={async () => {
+            setSaving(true);
+            try {
+              await props.onSaveProject(b);
+              dropBrowserEdits();
+            } finally {
+              setSaving(false);
+            }
+          }}
+        >
+          <Save /> {saving ? 'Saving…' : 'Save to project'}
+        </Button>
+        {source === 'browser' && (
+          <Button size="sm" variant="outline" onClick={dropBrowserEdits} title="Drop this browser's edits">
+            <RotateCcw /> Revert to {hasProject ? 'project' : 'built-in'}
+          </Button>
+        )}
+      </div>
     </Section>
   );
 }

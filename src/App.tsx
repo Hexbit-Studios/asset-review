@@ -13,7 +13,7 @@ import type { AssetEntry, AssetSettings, Note, NoteMarker, NoteWithState, Server
 import { api } from './api.ts';
 import { loadContent } from './loadContent.ts';
 import type { SpriteAsset } from './formats/sprite.ts';
-import { DEFAULT_SETTINGS, Viewer, type Background, type Lighting, type ViewPreset, type ViewerSettings } from './viewer/Viewer.ts';
+import { BUILTIN_BLOOM, DEFAULT_SETTINGS, Viewer, type Background, type Lighting, type ViewPreset, type ViewerSettings } from './viewer/Viewer.ts';
 import type { DisplayMode } from './viewer/content.ts';
 import type { PlaybackState } from './viewer/playback.ts';
 import { copyToClipboard, drawMarkers, toPng, withCaption } from './ui/capture.ts';
@@ -33,7 +33,7 @@ const DISPLAY: DisplayMode[] = ['shaded', 'albedo', 'wireframe', 'checker', 'nor
 const PRESET_KEYS: Record<string, ViewPreset> = { '1': 'front', '2': 'back', '3': 'left', '4': 'right', '5': 'top', '6': 'iso', '7': 'game' };
 const SETTINGS_KEY = 'asset-review:viewer-settings';
 /** Bump when a default changes in a way saved settings should pick up. */
-const SETTINGS_VERSION = 5;
+const SETTINGS_VERSION = 6;
 
 function loadViewerSettings(): ViewerSettings {
   try {
@@ -51,6 +51,16 @@ function loadViewerSettings(): ViewerSettings {
     if ((saved.settingsVersion ?? 1) < 5 && saved.lightRigs?.night && !saved.lightRigs.neon) {
       saved.lightRigs.neon = saved.lightRigs.night;
       delete saved.lightRigs.night;
+    }
+    // v6: bloom values are browser edits over the project / built-in values. Until now every
+    // browser stored them, so values still at the old defaults weren't edits.
+    if (
+      (saved.settingsVersion ?? 1) < 6 &&
+      saved.bloomStrength === BUILTIN_BLOOM.strength &&
+      saved.bloomThreshold === BUILTIN_BLOOM.threshold &&
+      saved.bloomRadius === BUILTIN_BLOOM.radius
+    ) {
+      for (const k of ['bloomStrength', 'bloomThreshold', 'bloomRadius']) delete saved[k];
     }
     delete saved.settingsVersion;
     return { ...DEFAULT_SETTINGS, ...saved };
@@ -190,12 +200,13 @@ export function App() {
     if (viewerRef.current) viewerRef.current.ppu = ppu;
   }, [ppu]);
 
-  // Project lighting presets from review.config.json (live: edits to the file apply immediately).
+  // Project lighting presets and bloom from review.config.json (live: edits to the file apply immediately).
   useEffect(() => {
     const v = viewerRef.current;
     if (!v) return;
     v.projectRigs = info?.config.lighting ?? {};
-    v.refreshLighting();
+    v.projectBloom = info?.config.bloom ?? {};
+    v.refreshProject();
   }, [info]);
 
   // A preset that no longer exists (deleted, or removed from the project config) falls back to
@@ -655,6 +666,19 @@ export function App() {
                 onDeleteProjectLighting={async (preset) => {
                   const config = await api.updateConfig({ lighting: { [preset]: null } });
                   setInfo((i) => (i ? { ...i, config } : i));
+                }}
+                projectBloom={info?.config.bloom}
+                onSaveBloom={async (bloom) => {
+                  const config = await api.updateConfig({ bloom });
+                  setInfo((i) => (i ? { ...i, config } : i));
+                  flash('Saved the bloom settings to review.config.json');
+                }}
+                onRenameProjectLighting={async (from, to) => {
+                  const rig = info?.config.lighting?.[from];
+                  if (!rig) return;
+                  const config = await api.updateConfig({ lighting: { [to]: rig, [from]: null } });
+                  setInfo((i) => (i ? { ...i, config } : i));
+                  flash(`Renamed the ${from} lighting to ${to} in review.config.json`);
                 }}
               />
             </TabsContent>

@@ -174,6 +174,13 @@ async function handleApi(req: IncomingMessage, res: ServerResponse, url: URL, st
     // Only keys the viewer owns; everything else in the file is left alone.
     const patch: Record<string, unknown> = {};
     if (body.lighting && typeof body.lighting === 'object') patch.lighting = body.lighting;
+    if (body.bloom === null) patch.bloom = null;
+    else if (body.bloom && typeof body.bloom === 'object') {
+      const bloom: Record<string, number> = {};
+      for (const k of ['strength', 'threshold', 'radius'])
+        if (typeof body.bloom[k] === 'number' && Number.isFinite(body.bloom[k])) bloom[k] = body.bloom[k];
+      if (Object.keys(bloom).length) patch.bloom = bloom;
+    }
     return send(res, 200, store.updateConfig(patch));
   }
 

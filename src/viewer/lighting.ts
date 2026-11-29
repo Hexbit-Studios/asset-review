@@ -19,13 +19,24 @@ export function isBuiltin(name: string): name is BuiltinLighting {
   return (BUILTIN_PRESETS as string[]).includes(name);
 }
 
-/** Validate a name for a new preset against the existing ones. Returns an error or null. */
-export function presetNameError(name: string, existing: string[]): string | null {
+/**
+ * Validate a name for a new (or renamed) preset against the existing ones. Returns an error or
+ * null. When renaming, pass the current name as `renaming` so a change of case is allowed.
+ */
+export function presetNameError(name: string, existing: string[], renaming?: string): string | null {
   const n = name.trim();
   if (!n) return 'Give the preset a name';
   if (n.length > 40) return 'Keep it under 40 characters';
-  if (existing.some((e) => e.toLowerCase() === n.toLowerCase())) return 'A preset with that name already exists';
+  if (renaming !== undefined && n === renaming) return 'That is already its name';
+  if (existing.some((e) => e !== renaming && e.toLowerCase() === n.toLowerCase())) return 'A preset with that name already exists';
   return null;
+}
+
+/** Move the entry stored under `from` to `to`, keeping every other entry. Missing `from` = unchanged. */
+export function renameKey<T>(record: Partial<Record<string, T>>, from: string, to: string): Partial<Record<string, T>> {
+  if (!(from in record) || from === to) return record;
+  const { [from]: value, ...rest } = record;
+  return { ...rest, [to]: value };
 }
 
 const off = { color: '#ffffff', intensity: 0 };

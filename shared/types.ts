@@ -104,6 +104,15 @@ export interface ReviewConfig {
   defaultBackground?: string;
   /** Project lighting presets (studio / day / night / flat), overriding the built-in rigs. */
   lighting?: Partial<Record<string, LightRig>>;
+  /** Project bloom values, overriding the built-in defaults. */
+  bloom?: Partial<BloomSettings>;
+}
+
+/** HDR bloom: only pixels brighter than `threshold` glow. */
+export interface BloomSettings {
+  strength: number;
+  threshold: number;
+  radius: number;
 }
 
 /**

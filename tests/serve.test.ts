@@ -43,6 +43,21 @@ describe('production server', () => {
     expect((await get('/some/client/route')).body).toContain('<title>'); // app shell fallback
   });
 
+  it('only writes known bloom values to the config', async () => {
+    // Own root: writing review.config.json would show up in the file-change stream test.
+    const cfgRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'asset-review-config-'));
+    const s = await startServer({ root: cfgRoot, clientDir, port: 0, open: false });
+    try {
+      const patch = (body: unknown) =>
+        fetch(new URL('/api/config', s.url), { method: 'PATCH', body: JSON.stringify(body) }).then((r) => r.json());
+      expect((await patch({ bloom: { strength: 0.9, threshold: 'x', radius: 0.4, extra: 1 } })).bloom).toEqual({ strength: 0.9, radius: 0.4 });
+      expect((await patch({ bloom: null })).bloom).toBeUndefined();
+    } finally {
+      await s.close();
+      fs.rmSync(cfgRoot, { recursive: true, force: true });
+    }
+  });
+
   it('serves the review API and root files', async () => {
     const info = JSON.parse((await get('/api/info')).body);
     expect(info.rootName).toBe(path.basename(root));
@@ -65,11 +80,16 @@ describe('production server', () => {
     const reader = res.body!.getReader();
     const decoder = new TextDecoder();
     let buffer = '';
-    // Let the watcher settle, then add an asset.
-    await new Promise((r) => setTimeout(r, 300));
-    fs.writeFileSync(path.join(root, 'sprites/new.png'), 'x');
-    const deadline = Date.now() + 5000;
+    // Add an asset. The watcher may still be scanning (no fixed wait is long enough on a busy
+    // machine), so rewrite the file every second until an event arrives.
+    const file = path.join(root, 'sprites/new.png');
+    let lastWrite = 0;
+    const deadline = Date.now() + 8000;
     while (!buffer.includes('event: fs') && Date.now() < deadline) {
+      if (Date.now() - lastWrite > 1000) {
+        fs.writeFileSync(file, `x${Date.now()}`);
+        lastWrite = Date.now();
+      }
       const { value, done } = await Promise.race([
         reader.read(),
         new Promise<{ value?: Uint8Array; done: boolean }>((r) => setTimeout(() => r({ done: false }), 500)),
@@ -80,5 +100,5 @@ describe('production server', () => {
     controller.abort();
     expect(buffer).toContain('event: fs');
     expect(buffer).toContain('sprites/new.png');
-  });
+  }, 15000);
 });

@@ -64,6 +64,7 @@ Each note is its own file, so concurrent notes rarely conflict. Screenshots are 
 - glTF stores no frame rate, so it's detected from the key times (Blender exports a key on every frame). Steps and frame numbers use that rate, for example `f13 / 25 @24fps`.
 - **In place** (or **R**) removes the root's horizontal travel so walk and run cycles play on the spot. The vertical bob is kept. It only appears when a clip actually moves its root, and it works through rotated or scaled armatures (Mixamo FBX, Blender).
 - Blender: each action must be pushed to an NLA track or have a fake user, or only the active action gets exported. `scripts/blender/android.py` shows the pattern.
+- **Morph targets** (Blender shape keys, blend shapes) get a 0–1 slider each in the inspector, grouped per object, with **Reset all** back to the weights stored in the file. The Info box counts them. Notes record the weights, so **Go to view** restores the exact shape. Weights the current clip animates are overridden by it, and the section says which clip. `scripts/blender/slime.py` builds an example.
 
 ## Lighting
 
@@ -73,13 +74,15 @@ Presets: **studio**, **day**, **night** (neutral moonlight with a cool rim, suit
 - a key light (sun or moon) with direction, height and shadows
 - up to six accent point lights, whose height can go negative to light from below like street neon.
 
-**+ New preset** adds your own (for example "rainy alley" or "club interior"), starting as a copy of the active lighting. Custom presets appear in the lighting dropdown and the **L** cycle, and can be deleted; built-ins can only be edited or reverted.
+**+ New preset** adds your own (for example "rainy alley" or "club interior"), starting as a copy of the active lighting. Custom presets appear in the lighting dropdown and the **L** cycle, and can be renamed or deleted (both also update `review.config.json` when the preset is saved there); built-ins can only be edited or reverted.
 
 Edits apply live and are kept in your browser; the section header says **edited**. **Save to project** writes the preset to `review.config.json` under `lighting`, which makes it the default for anyone reviewing that folder. Editing that file by hand also applies live. Each note records the exact lighting values in use when it was written (`view.lightRig`).
 
 ## Bloom
 
 HDR bloom is on by default (**E** toggles it; strength, threshold and radius are in the inspector). Only pixels brighter than the threshold glow, so emissive materials with Blender Emission Strength above 1 bloom and ordinary lit surfaces don't. Unlit sprites never exceed 1.0, so lower the threshold to make sprite neon glow. Screenshots and notes capture the bloom.
+
+Like lighting, edits are kept in your browser (**edited**) until **Save to project** writes them to `review.config.json` under `bloom`, which makes them everyone's default (**project**). Hand edits to that file apply live. Each note records the bloom values in use (`view.bloomValues`).
 
 ## Reviewing
 
@@ -131,7 +134,8 @@ Optional `review.config.json` in the root:
   "texelDensity": 64,
   "pixelsPerUnit": 32,
   "ignore": ["reference", "exports/old"],
-  "lighting": { "night": { "...": "written by Save to project" } }
+  "lighting": { "night": { "...": "written by Save to project" } },
+  "bloom": { "strength": 0.35, "threshold": 1, "radius": 0.2 }
 }
 ```
 
