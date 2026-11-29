@@ -10,9 +10,11 @@ Features
 - Draw on note screenshots: arrow, ellipse and freehand tools with a choice of colours and undo. Drawings are stored as vectors in the note, burned into its screenshot, shown over the viewport on *Go to view*, and listed with coordinates by `asset-review notes` (#3).
 - Animated GIF and WebP play in Safari and Firefox too. Built-in decoders read them in every browser (frames identical to Chrome's), replacing Safari's own decoder, which loses transparency. The Info box shows the decoder used (#8).
 - New examples: `sprites/beacon.gif` and `sprites/beacon.webp`, with partial frames, transparency and disposal.
+- Create a sheet JSON for sprite sheets that don't have one: *Create sheet JSON…* in the Layout section (or `asset-review sheet`) describes the grid, timing and named animations and writes `name.json` beside the image in Aseprite's format, so the sheet animates here and loads in engines. An existing JSON is only updated after confirming (`--force` in the CLI), keeping keys it doesn't write (#11).
 - `pnpm screenshots` regenerates the README screenshots from the examples with Playwright, so they stay current after UI changes (#9).
 
 Fixes
+- An image now reloads when a sheet JSON appears beside it, instead of only after selecting another asset and coming back.
 - A note's markers stay on the spot they marked when the window is a different size from when the note was written.
 - The file-change stream test was still flaky after 0.2.0: it dropped stream reads that timed out, losing the event it was waiting for. It now keeps one read pending.
 

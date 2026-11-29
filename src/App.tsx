@@ -303,7 +303,7 @@ export function App() {
       })
       .finally(() => token === loadToken.current && setLoading(false));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [entry?.path, entry?.mtime, version, layoutKey, visKey, ppu, selected, assets.length > 0]);
+  }, [entry?.path, entry?.mtime, entry?.sidecar, version, layoutKey, visKey, ppu, selected, assets.length > 0]);
 
   const setViewer = useCallback((patch: Partial<ViewerSettings>) => viewerRef.current?.set(patch), []);
 

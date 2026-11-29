@@ -9,7 +9,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { watch, type FSWatcher } from 'chokidar';
-import { ReviewStore, decodeDataUrl, kindForExt } from './store.ts';
+import { ReviewStore, SheetError, decodeDataUrl, kindForExt } from './store.ts';
 import { blendToGlb, findBlender } from './blender.ts';
 import type { ServerInfo } from '../shared/types.ts';
 import { sanitizeStrokes } from '../shared/strokes.ts';
@@ -196,6 +196,32 @@ async function handleApi(req: IncomingMessage, res: ServerResponse, url: URL, st
   if (route === '/blend' && method === 'GET') {
     const glb = await blendToGlb(store.resolve(url.searchParams.get('path') ?? ''), store.cacheDir());
     return sendFile(res, glb);
+  }
+
+  if (route === '/sheet' && method === 'POST') {
+    const body = await readJson(req);
+    const s = body.spec ?? {};
+    const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : undefined);
+    const spec = {
+      cols: num(s.cols),
+      rows: num(s.rows),
+      frameWidth: num(s.frameWidth),
+      frameHeight: num(s.frameHeight),
+      margin: num(s.margin),
+      spacing: num(s.spacing),
+      count: num(s.count),
+      fps: num(s.fps),
+      durations: s.durations && typeof s.durations === 'object' ? Object.fromEntries(Object.entries(s.durations).filter(([, v]) => num(v) !== undefined)) as Record<number, number> : undefined,
+      tags: Array.isArray(s.tags)
+        ? s.tags.map((t: any) => ({ name: String(t?.name ?? ''), from: Number(t?.from), to: Number(t?.to), direction: t?.direction }))
+        : undefined,
+    };
+    try {
+      return send(res, 200, store.writeSheetJson(String(body.image ?? ''), spec, body.overwrite === true));
+    } catch (err) {
+      if (err instanceof SheetError) return send(res, err.status, { error: err.message });
+      throw err;
+    }
   }
 
   if (route === '/settings' && method === 'PUT') {
