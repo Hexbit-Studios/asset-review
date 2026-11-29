@@ -8,6 +8,8 @@ Features
 - New example model, `models/crate_ktx2.glb`, with an ETC1S base colour and a UASTC normal map.
 - Before / after comparison for notes: *Compare* on a note (or V) restores its view and overlays the original screenshot on the live render with a draggable divider, lined up even when the window size changed (#1).
 - Draw on note screenshots: arrow, ellipse and freehand tools with a choice of colours and undo. Drawings are stored as vectors in the note, burned into its screenshot, shown over the viewport on *Go to view*, and listed with coordinates by `asset-review notes` (#3).
+- Animated GIF and WebP play in Safari and Firefox too. Built-in decoders read them in every browser (frames identical to Chrome's), replacing Safari's own decoder, which loses transparency. The Info box shows the decoder used (#8).
+- New examples: `sprites/beacon.gif` and `sprites/beacon.webp`, with partial frames, transparency and disposal.
 - `pnpm screenshots` regenerates the README screenshots from the examples with Playwright, so they stay current after UI changes (#9).
 
 Fixes

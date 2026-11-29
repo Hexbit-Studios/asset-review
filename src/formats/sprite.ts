@@ -5,6 +5,8 @@
 import type { ImageLayout } from '../../shared/types.ts';
 import { parseAseprite, renderAseFrame, type AseFile } from './aseprite.ts';
 import { gridRects, guessGrid, isSheetJson, parseSheetJson, type SheetAnimation } from './sheetJson.ts';
+import { decodeGif, isGif } from './gif.ts';
+import { parseAnimatedWebp } from './webpAnim.ts';
 
 export interface SpriteFrame {
   canvas: HTMLCanvasElement;
@@ -37,6 +39,8 @@ export interface SpriteAsset {
   /** Aseprite only. */
   layers?: SpriteLayerInfo[];
   ase?: AseFile;
+  /** Animated GIF / WebP: which decoder read the frames. */
+  decoder?: string;
   notes: string[];
 }
 
@@ -62,10 +66,63 @@ function crop(src: HTMLCanvasElement, x: number, y: number, w: number, h: number
   return c;
 }
 
-async function decodeAnimated(buf: ArrayBuffer, type: string): Promise<SpriteFrame[] | null> {
-  const ID = (globalThis as any).ImageDecoder;
-  if (!ID) return null;
+/**
+ * Frames of an animated GIF / WebP. Our own decoders come first: they give the same frames in
+ * every browser (matching Chrome's ImageDecoder pixel for pixel), while WebKit's ImageDecoder
+ * drops transparency and mis-composites partial frames. ImageDecoder is the backup for files
+ * ours can't read.
+ */
+async function decodeAnimated(buf: ArrayBuffer, type: string): Promise<{ frames: SpriteFrame[]; decoder: string } | null> {
   try {
+    const frames = type === 'image/gif' ? decodeGifFrames(buf) : type === 'image/webp' ? await decodeWebpFrames(buf) : null;
+    if (frames) return { frames, decoder: `built-in ${type === 'image/gif' ? 'GIF' : 'WebP'} decoder` };
+  } catch (err) {
+    console.warn('Built-in animated image decoder failed, trying ImageDecoder', err);
+  }
+  const native = await decodeWithImageDecoder(buf, type);
+  return native ? { frames: native, decoder: 'browser (ImageDecoder)' } : null;
+}
+
+function decodeGifFrames(buf: ArrayBuffer): SpriteFrame[] | null {
+  const bytes = new Uint8Array(buf);
+  if (!isGif(bytes)) return null;
+  const gif = decodeGif(bytes);
+  if (gif.frames.length <= 1) return null;
+  return gif.frames.map((f) => {
+    const c = document.createElement('canvas');
+    c.width = gif.width;
+    c.height = gif.height;
+    c.getContext('2d')!.putImageData(new ImageData(f.rgba as Uint8ClampedArray<ArrayBuffer>, gif.width, gif.height), 0, 0);
+    return { canvas: c, duration: f.delay };
+  });
+}
+
+/** Decode each frame as a still WebP and composite them (offsets, blending, disposal). */
+async function decodeWebpFrames(buf: ArrayBuffer): Promise<SpriteFrame[] | null> {
+  const anim = parseAnimatedWebp(new Uint8Array(buf));
+  if (!anim || anim.frames.length <= 1) return null;
+  const work = document.createElement('canvas');
+  work.width = anim.width;
+  work.height = anim.height;
+  const ctx = work.getContext('2d')!;
+  const frames: SpriteFrame[] = [];
+  for (const f of anim.frames) {
+    const bmp = await createImageBitmap(new Blob([f.still as Uint8Array<ArrayBuffer>], { type: 'image/webp' }));
+    if (!f.blend) ctx.clearRect(f.x, f.y, f.width, f.height);
+    ctx.drawImage(bmp, f.x, f.y);
+    bmp.close();
+    frames.push({ canvas: canvasFrom(work, work.width, work.height), duration: f.duration || 100 });
+    if (f.disposeToBackground) ctx.clearRect(f.x, f.y, f.width, f.height);
+  }
+  return frames;
+}
+
+/** undefined: no ImageDecoder for this type; null: not animated or failed. */
+async function decodeWithImageDecoder(buf: ArrayBuffer, type: string): Promise<SpriteFrame[] | null | undefined> {
+  const ID = (globalThis as any).ImageDecoder;
+  if (!ID) return undefined;
+  try {
+    if (!(await ID.isTypeSupported(type))) return undefined;
     if (!(await ID.isTypeSupported(type))) return null;
     const dec = new ID({ data: buf, type });
     await dec.tracks.ready;
@@ -86,8 +143,8 @@ async function decodeAnimated(buf: ArrayBuffer, type: string): Promise<SpriteFra
     dec.close();
     return frames;
   } catch (err) {
-    console.warn('ImageDecoder failed, falling back to a still image', err);
-    return null;
+    console.warn('ImageDecoder failed, showing a still image', err);
+    return undefined;
   }
 }
 
@@ -152,10 +209,12 @@ export async function loadImageSprite(opts: {
 
   // Animated GIF / WebP
   if ((opts.ext === 'gif' || opts.ext === 'webp') && (!layout || layout.mode === 'single')) {
-    const frames = await decodeAnimated(buf, type);
-    if (frames) {
+    const decoded = await decodeAnimated(buf, type);
+    if (decoded) {
+      const { frames, decoder } = decoded;
       return {
         source: 'animated-image',
+        decoder,
         width: frames[0].canvas.width,
         height: frames[0].canvas.height,
         frames,

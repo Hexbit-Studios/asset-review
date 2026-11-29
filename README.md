@@ -43,7 +43,7 @@ Each note is its own file, so concurrent notes rarely conflict. Screenshots are 
 | Aseprite | `.aseprite` `.ase` | Read natively. Tags become animations (forward / reverse / ping-pong), per-frame durations are kept, and layers (including groups) can be switched on and off. Blend modes map to canvas modes. |
 | Sheets | `.png` + same-name `.json` | Aseprite `--data` export (hash or array), TexturePacker / PixiJS JSON (trimmed and rotated frames). |
 | Strips / grids | any image | Set the layout to **grid** (columns, rows, frame count, fps) in the inspector. Strips of square frames are detected and flagged for you. |
-| Animated images | `.gif` `.webp` | Decoded frame by frame (Chromium). |
+| Animated images | `.gif` `.webp` | Decoded frame by frame with per-frame timing, transparency and partial-frame updates, the same in every browser (built-in decoders; the Info box says which decoder read the file). |
 | Sprite stacks | `name.stack15.png`, or a sidecar `name.json` containing `{"stack":{"slices":15}}`, or layout **stack** | One row of slices, ground slice on the left, as in SpriteCook's [sprite stacking guide](https://www.spritecook.ai/blog/sprite-stacking-pixel-art). Each slice is drawn as a real horizontal plane, so you can orbit, change the pitch (which acts like the squash factor) and change slice spacing. **Native px** renders at sprite resolution for the true pixel look. Aseprite files can also be stacks (each frame is one slice). |
 | Direction sheets | `name.dir16.png` or layout **dir sheet** | 8, 16 or 32 directions in rows of 8. |
 

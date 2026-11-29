@@ -5,6 +5,7 @@ import { spawnSync } from 'node:child_process';
 import { Pixels, hex } from './lib/png.ts';
 import { writeAseprite } from './lib/aseWriter.ts';
 import { ktx2CrateGlb } from './lib/ktx2Crate.ts';
+import { encodeGif } from './lib/gifWriter.ts';
 import { findBlender } from '../server/blender.ts';
 
 const out = path.resolve(process.argv[2] ?? 'examples');
@@ -205,6 +206,63 @@ fs.mkdirSync(path.join(out, 'models'), { recursive: true });
   }
   fs.writeFileSync(path.join(out, 'stacks/crate.png'), sheet.png());
   fs.writeFileSync(path.join(out, 'stacks/crate.json'), JSON.stringify({ stack: { slices: N } }, null, 2));
+}
+
+// ---------------------------------------------------------------- animated GIF / WebP: blinking beacon
+// Partial-frame updates with transparency and both disposal modes, like real exports, so the
+// decoders used where ImageDecoder is missing (Safari, Firefox) get exercised.
+
+{
+  const W = 20,
+    H = 24;
+  // 0 transparent, 1 pole, 2 housing, 3 lamp off, 4 lamp on, 5 glow
+  const palette: [number, number, number][] = [
+    [0, 0, 0],
+    [0x3a, 0x3f, 0x5c],
+    [0x56, 0x60, 0x89],
+    [0x5e, 0x1a, 0x1a],
+    [0xff, 0x4d, 0x4d],
+    [0xff, 0xb0, 0x9e],
+  ];
+  const img = (w: number, h: number, fn: (x: number, y: number) => number) => {
+    const a = new Uint8Array(w * h);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) a[y * w + x] = fn(x, y);
+    return a;
+  };
+  const lamp = (on: boolean) => (x: number, y: number) => {
+    const d = Math.hypot(x - 3.5, y - 3.5);
+    return d < 2.6 ? (on ? 4 : 3) : 0;
+  };
+  // Glow ring around the lamp, drawn as its own frame and cleared afterwards.
+  const glow = (x: number, y: number) => {
+    const d = Math.hypot(x - 5.5, y - 5.5);
+    return d >= 3.4 && d < 5.6 ? 5 : 0;
+  };
+  const base = img(W, H, (x, y) => {
+    if (y >= 20 && x >= 4 && x < 16) return 2;
+    if (x >= 9 && x < 11 && y >= 10 && y < 20) return 1;
+    if (y >= 4 && y < 12 && x >= 5 && x < 15 && !(y >= 5 && y < 11 && x >= 6 && x < 14)) return 2;
+    return 0;
+  });
+  const gif = encodeGif({
+    width: W,
+    height: H,
+    palette,
+    frames: [
+      { w: W, h: H, indices: base, transparent: 0, delay: 300 },
+      { x: 6, y: 4, w: 8, h: 8, indices: img(8, 8, lamp(true)), transparent: 0, delay: 120 },
+      // Glow, then restore what was under it.
+      { x: 4, y: 2, w: 12, h: 12, indices: img(12, 12, glow), transparent: 0, delay: 120, disposal: 3 },
+      // A spark above the housing, cleared to transparent afterwards.
+      { x: 8, y: 0, w: 4, h: 3, indices: img(4, 3, (x, y) => (y === 1 || x === 1 || x === 2 ? 5 : 0)), transparent: 0, delay: 120, disposal: 2 },
+      { x: 6, y: 4, w: 8, h: 8, indices: img(8, 8, lamp(false)), transparent: 0, delay: 300 },
+    ],
+  });
+  fs.writeFileSync(path.join(out, 'sprites/beacon.gif'), gif);
+  // Same animation as WebP when libwebp's gif2webp is installed.
+  const res = spawnSync('gif2webp', ['-quiet', path.join(out, 'sprites/beacon.gif'), '-o', path.join(out, 'sprites/beacon.webp')], { encoding: 'utf8' });
+  if (res.error) console.log('gif2webp (libwebp) not found; skipped sprites/beacon.webp');
+  else if (res.status !== 0) console.warn(`gif2webp failed: ${res.stderr}`);
 }
 
 // ---------------------------------------------------------------- glTF: crate with KTX2 (Basis Universal) textures
