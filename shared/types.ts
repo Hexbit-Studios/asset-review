@@ -38,6 +38,15 @@ export interface NoteMarker {
   y: number;
 }
 
+/** A drawing on a note's screenshot, in the same 0..1 coordinates as markers. */
+export interface NoteStroke {
+  tool: 'arrow' | 'ellipse' | 'freehand';
+  /** #rrggbb */
+  color: string;
+  /** arrow: [tail, head]; ellipse: two opposite corners of its bounding box; freehand: the path. */
+  points: [number, number][];
+}
+
 export interface Note {
   id: string;
   asset: string;
@@ -51,6 +60,8 @@ export interface Note {
   text: string;
   status: NoteStatus;
   markers: NoteMarker[];
+  /** Arrows, ellipses and freehand lines drawn on the screenshot. */
+  strokes?: NoteStroke[];
   /** Root-relative paths. */
   screenshot?: string;
   cleanScreenshot?: string;

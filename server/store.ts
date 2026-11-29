@@ -285,6 +285,7 @@ export class ReviewStore {
     text: string;
     author?: string;
     markers?: Note['markers'];
+    strokes?: Note['strokes'];
     view?: Note['view'];
     info?: Note['info'];
     screenshotPng?: Buffer;
@@ -304,6 +305,7 @@ export class ReviewStore {
       text: input.text,
       status: 'open',
       markers: input.markers ?? [],
+      ...(input.strokes?.length ? { strokes: input.strokes } : {}),
       view: input.view,
       ...(input.info ? { info: input.info } : {}),
       replies: [],

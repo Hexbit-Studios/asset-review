@@ -3,6 +3,8 @@ import { Columns2, Crosshair, X } from 'lucide-react';
 import type { Note } from '../../shared/types.ts';
 import { fileUrl } from '../api.ts';
 import { noteFrameStyle } from './noteFrame.ts';
+import { strokePath } from '../../shared/strokes.ts';
+import { STROKE_WIDTH } from './capture.ts';
 import { Button } from '@/components/ui/button';
 
 /**
@@ -75,6 +77,7 @@ export function NoteOverlay(props: {
       )}
 
       <div className="absolute" style={frame}>
+        {!!note.strokes?.length && <Strokes note={note} />}
         {note.markers.map((m, i) => (
           <div key={i} className="note-marker" style={{ left: `${m.x * 100}%`, top: `${m.y * 100}%` }}>
             {note.markers.length > 1 && (
@@ -107,5 +110,25 @@ export function NoteOverlay(props: {
         </Button>
       </div>
     </div>
+  );
+}
+
+/** The note's drawings, in the same frame as its screenshot. */
+function Strokes({ note }: { note: Note }) {
+  const vp = note.view?.viewport;
+  const [w, h] = Array.isArray(vp) && vp.length === 2 && vp.every((n) => typeof n === 'number' && n > 0) ? (vp as [number, number]) : [1000, 1000];
+  const s = Math.max(1, w / 1200);
+  return (
+    <svg className="absolute inset-0 size-full overflow-visible" viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none" aria-hidden>
+      {note.strokes!.map((st, i) => {
+        const d = strokePath(st, w, h, s);
+        return (
+          <g key={i} fill="none" strokeLinecap="round" strokeLinejoin="round">
+            <path d={d} stroke="rgba(0,0,0,0.6)" strokeWidth={(STROKE_WIDTH + 3) * s} />
+            <path d={d} stroke={st.color} strokeWidth={STROKE_WIDTH * s} />
+          </g>
+        );
+      })}
+    </svg>
   );
 }

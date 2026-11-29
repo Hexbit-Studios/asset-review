@@ -7,6 +7,7 @@ Features
 - Crossfade preview between animation clips: choose a clip to blend into, the fade length and whether to sync the clips' phase (walk ↔ run). The preview plays both clips with the fade in between and loops; scrubbing, stepping and notes work through it (#5).
 - New example model, `models/crate_ktx2.glb`, with an ETC1S base colour and a UASTC normal map.
 - Before / after comparison for notes: *Compare* on a note (or V) restores its view and overlays the original screenshot on the live render with a draggable divider, lined up even when the window size changed (#1).
+- Draw on note screenshots: arrow, ellipse and freehand tools with a choice of colours and undo. Drawings are stored as vectors in the note, burned into its screenshot, shown over the viewport on *Go to view*, and listed with coordinates by `asset-review notes` (#3).
 - `pnpm screenshots` regenerates the README screenshots from the examples with Playwright, so they stay current after UI changes (#9).
 
 Fixes

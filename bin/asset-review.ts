@@ -12,6 +12,7 @@ import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { ReviewStore } from '../server/store.ts';
 import type { Note, NoteStatus } from '../shared/types.ts';
+import { describeStroke } from '../shared/strokes.ts';
 
 const STATUSES: NoteStatus[] = ['open', 'addressed', 'resolved', 'wontfix'];
 
@@ -153,6 +154,7 @@ function formatNote(n: Note, store: ReviewStore): string {
   if (n.screenshot) lines.push(`- screenshot: ${store.resolve(n.screenshot)}`);
   if (n.cleanScreenshot) lines.push(`- clean: ${store.resolve(n.cleanScreenshot)}`);
   if (n.markers.length) lines.push(`- markers: ${n.markers.map((m) => `(${m.x.toFixed(3)}, ${m.y.toFixed(3)})`).join(' ')}`);
+  for (const s of n.strokes ?? []) lines.push(`- drawn: ${describeStroke(s)}`);
   if (n.view) lines.push(`- view: ${JSON.stringify(n.view)}`);
   lines.push('', n.text.trim() || '(no text)');
   for (const r of n.replies) lines.push('', `> **${r.author}** (${r.at}): ${r.text.replace(/\n/g, '\n> ')}`);

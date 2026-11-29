@@ -98,7 +98,7 @@ Like lighting, edits are kept in your browser (**edited**) until **Save to proje
   </tr>
 </table>
 
-- **N**: new note. The viewport is captured the moment you press it, with a marker where your cursor was. Click the image to add more markers, type, then press Enter. Saving marks the asset *needs work*.
+- **N**: new note. The viewport is captured the moment you press it, with a marker where your cursor was. Click the image to add more markers, or draw arrows, ellipses and freehand lines in a few colours (**⌘/Ctrl+Z** undoes), type, then press Enter. Drawings are burned into the note's screenshot, stored as vectors in the note (`asset-review notes` lists them with coordinates) and shown over the viewport on **Go to view**. Saving marks the asset *needs work*.
 - **P**: screenshot to `.review/shots/` and the clipboard.
 - **A / W**: mark the asset approved / needs work. **↑↓** or **J K** move between assets.
 - **Orbit** (or **C**) circles the camera around a 3D model. Speed (seconds per turn) and direction are in the inspector. Dragging takes over and the orbit resumes when you let go. Restoring a note's view always stops orbiting.

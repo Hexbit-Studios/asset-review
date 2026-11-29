@@ -360,18 +360,19 @@ export function App() {
       v.content?.playback.pause();
       const caption = captionLines();
       if (info) caption.unshift(`About ${info.key}: ${info.value}`);
-      setComposer({ clean, markers, view: v.viewState(), caption, asset: selected, info });
+      setComposer({ clean, markers, strokes: [], view: v.viewState(), caption, asset: selected, info });
     },
     [selected, composer, captionLines],
   );
 
   const saveNote = useCallback(
     async (state: ComposerState, text: string) => {
-      const marked = withCaption(drawMarkers(state.clean, state.markers), state.caption);
+      const marked = withCaption(drawMarkers(state.clean, state.markers, state.strokes), state.caption);
       const note = await api.createNote({
         asset: state.asset,
         text,
         markers: state.markers,
+        strokes: state.strokes,
         view: state.view,
         info: state.info,
         screenshot: toPng(marked),

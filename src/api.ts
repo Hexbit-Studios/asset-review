@@ -1,4 +1,4 @@
-import type { AssetEntry, AssetSettings, BloomSettings, Note, NoteInfo, NoteMarker, NoteStatus, NoteWithState, ServerInfo } from '../shared/types.ts';
+import type { AssetEntry, AssetSettings, BloomSettings, Note, NoteInfo, NoteMarker, NoteStatus, NoteStroke, NoteWithState, ServerInfo } from '../shared/types.ts';
 
 export function fileUrl(path: string, version?: number): string {
   const enc = path.split('/').map(encodeURIComponent).join('/');
@@ -22,6 +22,7 @@ export const api = {
     asset: string;
     text: string;
     markers: NoteMarker[];
+    strokes?: NoteStroke[];
     view: Record<string, unknown>;
     info?: NoteInfo;
     screenshot?: string;

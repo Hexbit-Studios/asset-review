@@ -12,6 +12,7 @@ import { watch, type FSWatcher } from 'chokidar';
 import { ReviewStore, decodeDataUrl, kindForExt } from './store.ts';
 import { blendToGlb, findBlender } from './blender.ts';
 import type { ServerInfo } from '../shared/types.ts';
+import { sanitizeStrokes } from '../shared/strokes.ts';
 
 export const MIME: Record<string, string> = {
   html: 'text/html; charset=utf-8',
@@ -213,6 +214,7 @@ async function handleApi(req: IncomingMessage, res: ServerResponse, url: URL, st
       text: String(body.text ?? ''),
       author: body.author,
       markers: Array.isArray(body.markers) ? body.markers : [],
+      strokes: sanitizeStrokes(body.strokes),
       view: body.view,
       info:
         body.info && typeof body.info.key === 'string'
