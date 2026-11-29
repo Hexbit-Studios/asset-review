@@ -17,8 +17,11 @@ export function MorphEditor(props: { viewer: RefObject<Viewer | null> }) {
   const c = props.viewer.current?.content;
   if (!(c instanceof ModelContent) || !c.morphs.length) return null;
   const pb = c.playback.state();
-  const clipName = pb.clips[pb.clip]?.name;
-  const driven = (clipName && c.morphsByClip.get(clipName)) || new Set<string>();
+  // During a crossfade preview both clips drive weights.
+  const playing = [pb.clip, pb.transition?.to].map((i) => (i === undefined ? undefined : pb.clips[i]?.name)).filter((n) => !!n) as string[];
+  const drivenBy = new Map<string, string>();
+  for (const name of playing) for (const id of c.morphsByClip.get(name) ?? []) if (!drivenBy.has(id)) drivenBy.set(id, name);
+  const driven = new Set(drivenBy.keys());
   const rerender = () => setTick((t) => t + 1);
   const changed = c.morphs.some((g) => g.targets.some((_, i) => Math.abs(getMorph(g, i) - g.defaults[i]) > 1e-4));
 
@@ -33,8 +36,8 @@ export function MorphEditor(props: { viewer: RefObject<Viewer | null> }) {
                   {g.id}
                 </span>
                 {driven.has(g.id) && (
-                  <Badge variant="outline" title={`The "${clipName}" clip sets these weights every frame`}>
-                    animated by {clipName}
+                  <Badge variant="outline" title={`The "${drivenBy.get(g.id)}" clip sets these weights every frame`}>
+                    animated by {drivenBy.get(g.id)}
                   </Badge>
                 )}
               </div>

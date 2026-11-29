@@ -4,6 +4,7 @@ import { Kbd } from '@/components/ui/kbd';
 const KEYS: [string, string][] = [
   ['N', 'New note: screenshot now, marker at the cursor'],
   ['P', 'Screenshot to .review/shots and copy to clipboard'],
+  ['V', 'Compare: the note being viewed, before (its screenshot) vs now'],
   ['↑ ↓  /  J K', 'Previous / next asset'],
   ['Space', 'Play / pause (assets open paused on frame 1; stacks: turntable)'],
   ['← →  /  , .', 'Step frame (stacks: 22.5°)'],

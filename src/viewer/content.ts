@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import type { SpriteAsset } from '../formats/sprite.ts';
 import { ClipPlayback, FramePlayback, NullPlayback, SpinPlayback, type Playback } from './playback.ts';
 import { objectTexelDensity } from './texelDensity.ts';
+import { describeTextureFormat } from './textureFormats.ts';
 import { collectMorphs, morphGroupsByClip, type MorphGroup } from './morphs.ts';
 
 export type DisplayMode = 'shaded' | 'albedo' | 'wireframe' | 'checker' | 'normals';
@@ -200,7 +201,8 @@ export class ModelContent implements Content {
         for (const [k, v] of Object.entries(m)) {
           if (v instanceof THREE.Texture && v.image) {
             const img = v.image as { width: number; height: number };
-            textures.set(v.uuid, `${k} ${img.width}×${img.height}`);
+            const format = describeTextureFormat(v);
+            textures.set(v.uuid, `${k} ${img.width}×${img.height}${format ? ` · ${format}` : ''}`);
           }
         }
       }
@@ -364,6 +366,7 @@ export class SpriteContent implements Content {
       { label: 'Frame size', value: `${s.width} × ${s.height} px` },
       { label: 'Frames', value: String(s.frames.length) },
     ];
+    if (s.decoder) out.push({ label: 'Decoder', value: s.decoder });
     if (s.sheet) out.push({ label: 'Sheet', value: `${s.sheet.width} × ${s.sheet.height} px` });
     out.push({ label: 'Colours (this frame)', value: String(countColors(s.frames[this.frame]?.canvas)) });
     if (s.animations.length) out.push({ label: 'Animations', value: s.animations.map((a) => a.name).join(', ') });

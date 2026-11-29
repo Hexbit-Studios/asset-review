@@ -1,6 +1,6 @@
 {
   "name": "@hexbit/asset-review",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Review 3D models, sprites, sprite stacks and Aseprite files with screenshot notes that live in your repo.",
   "keywords": [
     "game-dev",
@@ -47,6 +47,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "fixtures": "node scripts/make-fixtures.ts",
+    "screenshots": "pnpm build && node scripts/screenshots.ts",
     "prepublishOnly": "pnpm typecheck && pnpm test && pnpm build"
   },
   "dependencies": {
@@ -54,6 +55,8 @@
   },
   "devDependencies": {
     "@fontsource-variable/geist": "^5.3.0",
+    "@gltf-transform/core": "4.5.1",
+    "@gltf-transform/extensions": "4.5.1",
     "@tailwindcss/vite": "^4.3.5",
     "@types/node": "^26.6.6",
     "@types/react": "^19.3.0",
@@ -62,7 +65,9 @@
     "@vitejs/plugin-react": "^6.3.0",
     "class-variance-authority": "^0.7.1",
     "cn": "^0.5.2",
+    "ktx2-encoder": "0.6.0",
     "lucide-react": "^1.73.0",
+    "playwright-core": "1.65.1",
     "radix-ui": "^1.8.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

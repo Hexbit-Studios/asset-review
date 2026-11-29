@@ -1,14 +1,37 @@
-import type { NoteMarker } from '../../shared/types.ts';
+import type { NoteMarker, NoteStroke } from '../../shared/types.ts';
+import { strokePath } from '../../shared/strokes.ts';
 
 export const MARKER_COLOR = '#ff2bd6';
 
-/** Draw numbered cursor markers onto a copy of the capture. */
-export function drawMarkers(src: HTMLCanvasElement, markers: NoteMarker[]): HTMLCanvasElement {
+/** Stroke width of drawings on a 1200 px wide screenshot (scaled like the markers). */
+export const STROKE_WIDTH = 4;
+
+/** Draw strokes (arrows, ellipses, freehand) with a dark halo so they read on any background. */
+export function drawStrokes(ctx: CanvasRenderingContext2D, strokes: NoteStroke[], w: number, h: number) {
+  const s = Math.max(1, w / 1200);
+  ctx.save();
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  for (const st of strokes) {
+    const path = new Path2D(strokePath(st, w, h, s));
+    ctx.strokeStyle = 'rgba(0,0,0,0.6)';
+    ctx.lineWidth = (STROKE_WIDTH + 3) * s;
+    ctx.stroke(path);
+    ctx.strokeStyle = st.color;
+    ctx.lineWidth = STROKE_WIDTH * s;
+    ctx.stroke(path);
+  }
+  ctx.restore();
+}
+
+/** Draw strokes, then numbered cursor markers, onto a copy of the capture. */
+export function drawMarkers(src: HTMLCanvasElement, markers: NoteMarker[], strokes: NoteStroke[] = []): HTMLCanvasElement {
   const out = document.createElement('canvas');
   out.width = src.width;
   out.height = src.height;
   const ctx = out.getContext('2d')!;
   ctx.drawImage(src, 0, 0);
+  drawStrokes(ctx, strokes, out.width, out.height);
   const s = Math.max(1, out.width / 1200);
   markers.forEach((m, i) => {
     const x = m.x * out.width;

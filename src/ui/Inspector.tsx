@@ -1,5 +1,5 @@
 import { useEffect, useState, type RefObject } from 'react';
-import { ChevronRight, Pencil, RotateCcw } from 'lucide-react';
+import { ChevronRight, FileJson, Pencil, RotateCcw } from 'lucide-react';
 import type { AssetEntry, AssetSettings, AssetStatus, BloomSettings, ImageLayout, LightRig, Note, NoteInfo } from '../../shared/types.ts';
 import type { SpriteAsset } from '../formats/sprite.ts';
 import type { Viewer, ViewerSettings } from '../viewer/Viewer.ts';
@@ -18,6 +18,8 @@ import { Section, Slider } from './controls.tsx';
 import { CheckField } from './Timeline.tsx';
 import { BloomEditor, LightingEditor } from './LightingEditor.tsx';
 import { MorphEditor } from './MorphEditor.tsx';
+import { SheetDialog } from './SheetDialog.tsx';
+import { toast } from 'sonner';
 
 const STATUSES: [AssetStatus, string, string][] = [
   ['unreviewed', 'Unreviewed', 'data-[state=on]:bg-muted data-[state=on]:text-foreground'],
@@ -51,6 +53,8 @@ export function Inspector(props: {
 }) {
   const { entry, settings, sprite, kind, viewerSettings: vs, onViewer } = props;
   const [stats, setStats] = useState<Stat[]>([]);
+  const [sheetOpen, setSheetOpen] = useState(false);
+  useEffect(() => setSheetOpen(false), [entry?.path]);
 
   useEffect(() => {
     // Stats depend on the current frame (colour count) so refresh a few times a second for sprites.
@@ -152,6 +156,26 @@ export function Inspector(props: {
           explicit={!!settings?.layout}
           isAseprite={entry.kind === 'aseprite'}
           onChange={(layout) => props.onSettings({ layout })}
+          sheetAction={
+            entry.kind === 'image' && sprite?.sheet && sprite.source !== 'animated-image'
+              ? { label: sprite.source === 'sheet-json' ? 'Edit sheet JSON…' : 'Create sheet JSON…', onClick: () => setSheetOpen(true) }
+              : undefined
+          }
+        />
+      )}
+      {sheetOpen && sprite?.sheet && (
+        <SheetDialog
+          image={entry.path}
+          sprite={sprite as typeof sprite & { sheet: HTMLCanvasElement }}
+          layout={settings?.layout ?? undefined}
+          exists={!!entry.sidecar}
+          onClose={() => setSheetOpen(false)}
+          onSaved={(path, updated) => {
+            setSheetOpen(false);
+            // An explicit layout would override the new JSON; let the JSON drive the sheet.
+            if (settings?.layout) props.onSettings({ layout: null });
+            toast(`${updated ? 'Updated' : 'Wrote'} ${path}`);
+          }}
         />
       )}
 
@@ -242,6 +266,8 @@ function LayoutEditor(props: {
   explicit: boolean;
   isAseprite: boolean;
   onChange: (l: ImageLayout | null) => void;
+  /** Images: write / edit a sheet JSON beside the image. */
+  sheetAction?: { label: string; onClick: () => void };
 }) {
   const l = props.layout ?? { mode: 'single' };
   const [draft, setDraft] = useState<ImageLayout>(l);
@@ -314,6 +340,13 @@ function LayoutEditor(props: {
               <RotateCcw /> Reset to auto
             </Button>
           )}
+        </div>
+      )}
+      {props.sheetAction && (
+        <div>
+          <Button size="sm" variant="outline" onClick={props.sheetAction.onClick} title="Name the animations and save the grid as a sheet JSON beside the image (Aseprite format)">
+            <FileJson /> {props.sheetAction.label}
+          </Button>
         </div>
       )}
       <p className="text-xs text-muted-foreground">

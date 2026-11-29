@@ -1,4 +1,5 @@
-import type { AssetEntry, AssetSettings, BloomSettings, Note, NoteInfo, NoteMarker, NoteStatus, NoteWithState, ServerInfo } from '../shared/types.ts';
+import type { AssetEntry, AssetSettings, BloomSettings, Note, NoteInfo, NoteMarker, NoteStatus, NoteStroke, NoteWithState, ServerInfo } from '../shared/types.ts';
+import type { SheetSpec } from '../shared/sheetBuilder.ts';
 
 export function fileUrl(path: string, version?: number): string {
   const enc = path.split('/').map(encodeURIComponent).join('/');
@@ -18,10 +19,16 @@ export const api = {
   assets: () =>
     fetch('/api/assets').then((r) => json<{ assets: AssetEntry[]; settings: Record<string, AssetSettings> }>(r)),
   notes: () => fetch('/api/notes').then((r) => json<{ notes: NoteWithState[] }>(r)),
+  /** Write name.json beside a sheet image; rejects with "already exists" unless overwrite. */
+  writeSheet: (image: string, spec: Omit<SheetSpec, 'width' | 'height'>, overwrite = false) =>
+    fetch('/api/sheet', { method: 'POST', body: JSON.stringify({ image, spec, overwrite }) }).then((r) =>
+      json<{ path: string; updated: boolean }>(r),
+    ),
   createNote: (body: {
     asset: string;
     text: string;
     markers: NoteMarker[];
+    strokes?: NoteStroke[];
     view: Record<string, unknown>;
     info?: NoteInfo;
     screenshot?: string;

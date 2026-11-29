@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Crosshair, Info, Send, Trash2 } from 'lucide-react';
+import { Columns2, Crosshair, Info, Send, Trash2 } from 'lucide-react';
 import type { AssetEntry, Note, NoteAssetState, NoteStatus, NoteWithState } from '../../shared/types.ts';
 import { api, fileUrl } from '../api.ts';
 import { Button } from '@/components/ui/button';
@@ -16,6 +16,7 @@ export function NotesPanel(props: {
   author: string;
   focused: string | null;
   onRestore: (n: Note) => void;
+  onCompare: (n: Note) => void;
   onOpenImage: (src: string) => void;
   onChanged: (n: Note) => void;
   onDeleted: (id: string) => void;
@@ -61,6 +62,7 @@ export function NotesPanel(props: {
             assetState={n.assetState}
             focused={props.focused === n.id}
             onRestore={() => props.onRestore(n)}
+            onCompare={() => props.onCompare(n)}
             onOpenImage={props.onOpenImage}
             onChanged={props.onChanged}
             onDeleted={props.onDeleted}
@@ -98,6 +100,7 @@ function NoteCard(props: {
   assetState: NoteAssetState;
   focused: boolean;
   onRestore: () => void;
+  onCompare: () => void;
   onOpenImage: (src: string) => void;
   onChanged: (n: Note) => void;
   onDeleted: (id: string) => void;
@@ -172,6 +175,11 @@ function NoteCard(props: {
         <Button size="xs" variant="outline" onClick={props.onRestore} title="Restore the camera, frame and settings from this note">
           <Crosshair /> Go to view
         </Button>
+        {note.cleanScreenshot && note.view && props.assetState !== 'missing' && (
+          <Button size="xs" variant="outline" onClick={props.onCompare} title="Go to the note's view and compare its original screenshot with the asset now (V)">
+            <Columns2 /> Compare
+          </Button>
+        )}
         {NEXT_ACTIONS[note.status].map(([s, label]) => (
           <Button key={s} size="xs" variant="outline" disabled={busy} onClick={() => act(() => api.updateNote(note.id, { status: s }))}>
             {label}

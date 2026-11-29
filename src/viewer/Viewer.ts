@@ -9,6 +9,7 @@ import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPa
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { ModelContent, SpriteContent, StackContent, type Content, type DisplayMode } from './content.ts';
 import { GroundGrid } from './grid.ts';
+import { setTextureRenderer } from './loadModel.ts';
 import { applyMorphState, morphState, type MorphState } from './morphs.ts';
 import { BUILTIN_PRESETS, BUILTIN_RIGS, buildRig, isBuiltin, type Lighting } from './lighting.ts';
 import type { BloomSettings, LightRig } from '../../shared/types.ts';
@@ -167,6 +168,7 @@ export class Viewer {
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
     this.renderer.domElement.className = 'viewport-canvas';
+    setTextureRenderer(this.renderer);
     container.appendChild(this.renderer.domElement);
 
     // Post chain for bloom. HDR + MSAA target so emissive values above 1 survive to the bloom
@@ -585,6 +587,9 @@ export class Viewer {
             frameInClip: pb.frameInClip,
             fps: pb.fps,
             inPlace: pb.inPlace,
+            transition: pb.transition
+              ? { to: pb.clips[pb.transition.to]?.name, fade: pb.transition.fade, sync: pb.transition.sync }
+              : undefined,
             unit: pb.unit,
           }
         : null,
@@ -614,6 +619,8 @@ export class Viewer {
       const st = this.content.playback.state();
       const idx = st.clips.findIndex((c) => c.name === pb.clip);
       if (idx >= 0) this.content.playback.setClip(idx);
+      const to = pb.transition ? st.clips.findIndex((c) => c.name === pb.transition.to) : -1;
+      this.content.playback.setTransition?.(to >= 0 ? { to, fade: Number(pb.transition.fade) || 0, sync: !!pb.transition.sync } : null);
       this.content.playback.pause();
       this.content.playback.seek(pb.time ?? 0);
     }

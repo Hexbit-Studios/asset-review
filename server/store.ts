@@ -22,6 +22,8 @@ import type {
   NoteStatus,
   ReviewConfig,
 } from '../shared/types.ts';
+import { buildSheetJson, sheetErrors, type SheetSpec } from '../shared/sheetBuilder.ts';
+import { imageSize } from './imageSize.ts';
 
 export const MODEL_EXTS = ['glb', 'gltf', 'fbx', 'obj', 'vox', 'blend'];
 export const IMAGE_EXTS = ['png', 'webp', 'gif', 'jpg', 'jpeg'];
@@ -285,6 +287,7 @@ export class ReviewStore {
     text: string;
     author?: string;
     markers?: Note['markers'];
+    strokes?: Note['strokes'];
     view?: Note['view'];
     info?: Note['info'];
     screenshotPng?: Buffer;
@@ -304,6 +307,7 @@ export class ReviewStore {
       text: input.text,
       status: 'open',
       markers: input.markers ?? [],
+      ...(input.strokes?.length ? { strokes: input.strokes } : {}),
       view: input.view,
       ...(input.info ? { info: input.info } : {}),
       replies: [],
@@ -382,6 +386,48 @@ export class ReviewStore {
 
   defaultAuthor(): string {
     return process.env.REVIEW_AUTHOR || this.config.author || process.env.USER || 'reviewer';
+  }
+
+  // ---------- sprite sheet JSON ----------
+
+  /**
+   * Write `name.json` beside a sheet image describing its grid, timing and animations
+   * (Aseprite hash format). An existing JSON is only replaced with `overwrite`, and then
+   * keeps the keys this doesn't write.
+   */
+  writeSheetJson(image: string, spec: Omit<SheetSpec, 'width' | 'height'>, overwrite = false): { path: string; updated: boolean; json: Record<string, unknown> } {
+    const ext = path.extname(image).slice(1).toLowerCase();
+    if (!IMAGE_EXTS.includes(ext)) throw new SheetError(400, `${image} is not an image`);
+    const abs = this.resolve(image);
+    if (!fs.existsSync(abs)) throw new SheetError(404, `${image} not found`);
+    const size = imageSize(fs.readFileSync(abs));
+    if (!size) throw new SheetError(400, `Couldn't read the size of ${image}`);
+    const full: SheetSpec = { ...spec, ...size };
+    const errs = sheetErrors(full);
+    if (errs.length) throw new SheetError(400, errs.join(' '));
+    const jsonRel = image.slice(0, -ext.length - 1) + '.json';
+    const jsonAbs = this.resolve(jsonRel);
+    let existing: Record<string, unknown> | undefined;
+    if (fs.existsSync(jsonAbs)) {
+      if (!overwrite) throw new SheetError(409, `${jsonRel} already exists`);
+      try {
+        const parsed = JSON.parse(fs.readFileSync(jsonAbs, 'utf8'));
+        if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) existing = parsed;
+      } catch {
+        throw new SheetError(409, `${jsonRel} exists but isn't valid JSON; not touching it`);
+      }
+    }
+    const json = buildSheetJson(full, path.basename(image), existing);
+    atomicWrite(jsonAbs, JSON.stringify(json, null, 2) + '\n');
+    return { path: jsonRel, updated: !!existing, json };
+  }
+}
+
+export class SheetError extends Error {
+  readonly status: number;
+  constructor(status: number, message: string) {
+    super(message);
+    this.status = status;
   }
 }
 

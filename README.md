@@ -39,11 +39,11 @@ Each note is its own file, so concurrent notes rarely conflict. Screenshots are 
 
 | Kind | Files | Notes |
 |---|---|---|
-| Models | `.glb` `.gltf` `.fbx` `.obj` (+`.mtl`) `.vox` `.blend` | `.blend` is converted to glb with your local Blender (modifiers applied) and cached in `.review/cache`. Set `BLENDER_PATH` if Blender isn't found. FBX in centimetres is scaled down automatically. |
+| Models | `.glb` `.gltf` `.fbx` `.obj` (+`.mtl`) `.vox` `.blend` | `.blend` is converted to glb with your local Blender (modifiers applied) and cached in `.review/cache`. Set `BLENDER_PATH` if Blender isn't found. FBX in centimetres is scaled down automatically. glTF compression is supported: Draco and meshopt geometry, and KTX2 / Basis Universal textures (`KHR_texture_basisu`, as written by gltf-transform), whose format the Info box shows, e.g. `KTX2 ETC1S → BC7`. |
 | Aseprite | `.aseprite` `.ase` | Read natively. Tags become animations (forward / reverse / ping-pong), per-frame durations are kept, and layers (including groups) can be switched on and off. Blend modes map to canvas modes. |
 | Sheets | `.png` + same-name `.json` | Aseprite `--data` export (hash or array), TexturePacker / PixiJS JSON (trimmed and rotated frames). |
-| Strips / grids | any image | Set the layout to **grid** (columns, rows, frame count, fps) in the inspector. Strips of square frames are detected and flagged for you. |
-| Animated images | `.gif` `.webp` | Decoded frame by frame (Chromium). |
+| Strips / grids | any image | Set the layout to **grid** (columns, rows, frame count, fps) in the inspector. Strips of square frames are detected and flagged for you. **Create sheet JSON…** (Layout section) turns a sheet into named, timed animations: set the grid (columns × rows or frame size, margin, spacing), fps and per-frame durations, and name frame ranges with a direction, with a live preview. Saving writes `name.json` beside the image in Aseprite's format, which Phaser and PixiJS read too. CLI: `asset-review sheet sprites/chip_spin.png --cols 8 --fps 12 --tag spin:0-7`. |
+| Animated images | `.gif` `.webp` | Decoded frame by frame with per-frame timing, transparency and partial-frame updates, the same in every browser (built-in decoders; the Info box says which decoder read the file). |
 | Sprite stacks | `name.stack15.png`, or a sidecar `name.json` containing `{"stack":{"slices":15}}`, or layout **stack** | One row of slices, ground slice on the left, as in SpriteCook's [sprite stacking guide](https://www.spritecook.ai/blog/sprite-stacking-pixel-art). Each slice is drawn as a real horizontal plane, so you can orbit, change the pitch (which acts like the squash factor) and change slice spacing. **Native px** renders at sprite resolution for the true pixel look. Aseprite files can also be stacks (each frame is one slice). |
 | Direction sheets | `name.dir16.png` or layout **dir sheet** | 8, 16 or 32 directions in rows of 8. |
 
@@ -63,6 +63,7 @@ Each note is its own file, so concurrent notes rarely conflict. Screenshots are 
 - Every clip in a glb/gltf/fbx/.blend is listed in the timeline: skeletal (skinned), morph-target and object animation. You can play, pause, scrub, step frame by frame (← →), change speed, and toggle looping. **X** shows the skeleton.
 - glTF stores no frame rate, so it's detected from the key times (Blender exports a key on every frame). Steps and frame numbers use that rate, for example `f13 / 25 @24fps`.
 - **In place** (or **R**) removes the root's horizontal travel so walk and run cycles play on the spot. The vertical bob is kept. It only appears when a clip actually moves its root, and it works through rotated or scaled armatures (Mixamo FBX, Blender).
+- **Crossfade preview**: pick a second clip in the timeline (**→ walk**) to judge the transition. The preview plays the first clip once, fades over the chosen duration (shown on the scrub bar), then plays the second clip once, and loops. **sync** keeps both clips at the same point in their cycle, with the cycle length easing between them, as engines do for walk ↔ run. Scrubbing, frame steps and notes all work during the blend.
 - Blender: each action must be pushed to an NLA track or have a fake user, or only the active action gets exported. `scripts/blender/android.py` shows the pattern.
 - **Morph targets** (Blender shape keys, blend shapes) get a 0–1 slider each in the inspector, grouped per object, with **Reset all** back to the weights stored in the file. The Info box counts them. Notes record the weights, so **Go to view** restores the exact shape. Weights the current clip animates are overridden by it, and the section says which clip. `scripts/blender/slime.py` builds an example.
 
@@ -97,12 +98,13 @@ Like lighting, edits are kept in your browser (**edited**) until **Save to proje
   </tr>
 </table>
 
-- **N**: new note. The viewport is captured the moment you press it, with a marker where your cursor was. Click the image to add more markers, type, then press Enter. Saving marks the asset *needs work*.
+- **N**: new note. The viewport is captured the moment you press it, with a marker where your cursor was. Click the image to add more markers, or draw arrows, ellipses and freehand lines in a few colours (**⌘/Ctrl+Z** undoes), type, then press Enter. Drawings are burned into the note's screenshot, stored as vectors in the note (`asset-review notes` lists them with coordinates) and shown over the viewport on **Go to view**. Saving marks the asset *needs work*.
 - **P**: screenshot to `.review/shots/` and the clipboard.
 - **A / W**: mark the asset approved / needs work. **↑↓** or **J K** move between assets.
 - **Orbit** (or **C**) circles the camera around a 3D model. Speed (seconds per turn) and direction are in the inspector. Dragging takes over and the orbit resumes when you let go. Restoring a note's view always stops orbiting.
 - **Notes on info items:** hover any row in the inspector's Info box (triangles, size, texel density per mesh, textures, warnings…) and click **✎** to write a note about that item. The note records the item and its value at the time (CLI: `- about: Texel density: barrel_0 = 320.8 px/m`). Rows with active notes show a badge; click it to jump to the note.
 - **Go to view** on a note restores the exact camera, frame, lighting and settings from when it was written.
+- **Compare** (or **V** while viewing a note) checks a fix: it restores the note's view and lays the note's original screenshot over the live render, split by a divider you can drag: before on the left, now on the right. It lines up even if the window size changed since the note was written.
 - When an asset changes on disk it reloads in place and keeps your camera. Notes written before the change are tagged **updated since**. The check compares file contents, so re-saving or re-exporting an identical file doesn't trigger it.
 - If an asset is moved or deleted, its notes stay: they're tagged **asset missing** and listed under *missing assets* at the bottom of the asset list.
 - Drag files or folders onto the window to copy them into `_inbox/` (handy for contractor deliveries).
@@ -158,7 +160,8 @@ pnpm dev          # review ./examples with the Vite dev server (hot reload of th
 pnpm build        # UI → dist/client, CLI + server → dist/node
 pnpm start        # run the built production server on ./examples
 pnpm test && pnpm typecheck
-pnpm fixtures     # regenerate examples/ (needs Blender for the models)
+pnpm fixtures     # regenerate examples/ (needs Blender for the Blender-made models)
+pnpm screenshots  # regenerate docs/screenshots from the examples (needs Chrome, or `npx playwright-core install chromium`)
 ```
 
 `node bin/asset-review.ts <dir> --dev` runs the CLI from source against any folder (Node 22.18+ runs the TypeScript directly).
