@@ -1,6 +1,6 @@
 import { useEffect, useState, type RefObject } from 'react';
 import { ChevronRight, Pencil, RotateCcw } from 'lucide-react';
-import type { AssetEntry, AssetSettings, AssetStatus, ImageLayout, LightRig, Note, NoteInfo } from '../../shared/types.ts';
+import type { AssetEntry, AssetSettings, AssetStatus, BloomSettings, ImageLayout, LightRig, Note, NoteInfo } from '../../shared/types.ts';
 import type { SpriteAsset } from '../formats/sprite.ts';
 import type { Viewer, ViewerSettings } from '../viewer/Viewer.ts';
 import { statKey, type Stat } from '../viewer/content.ts';
@@ -16,7 +16,7 @@ import { Table, TableBody, TableCell, TableRow } from '@/components/ui/table';
 import { cn } from '@/lib/utils';
 import { Section, Slider } from './controls.tsx';
 import { CheckField } from './Timeline.tsx';
-import { LightingEditor } from './LightingEditor.tsx';
+import { BloomEditor, LightingEditor } from './LightingEditor.tsx';
 
 const STATUSES: [AssetStatus, string, string][] = [
   ['unreviewed', 'Unreviewed', 'data-[state=on]:bg-muted data-[state=on]:text-foreground'],
@@ -45,6 +45,8 @@ export function Inspector(props: {
   onSaveLighting: (preset: Lighting, rig: LightRig) => Promise<void>;
   onDeleteProjectLighting: (preset: Lighting) => Promise<void>;
   onRenameProjectLighting: (from: Lighting, to: Lighting) => Promise<void>;
+  projectBloom: Partial<BloomSettings> | undefined;
+  onSaveBloom: (bloom: BloomSettings) => Promise<void>;
 }) {
   const { entry, settings, sprite, kind, viewerSettings: vs, onViewer } = props;
   const [stats, setStats] = useState<Stat[]>([]);
@@ -206,15 +208,7 @@ export function Inspector(props: {
       )}
 
       {vs.bloom && (
-        <Section id="bloom" title="Bloom">
-          <Slider label="Strength" min={0} max={3} step={0.05} value={vs.bloomStrength} onChange={(v) => onViewer({ bloomStrength: v })} />
-          <Slider label="Threshold" min={0} max={2} step={0.05} value={vs.bloomThreshold} onChange={(v) => onViewer({ bloomThreshold: v })} />
-          <Slider label="Radius" min={0} max={1} step={0.05} value={vs.bloomRadius} onChange={(v) => onViewer({ bloomRadius: v })} />
-          <p className="text-xs text-muted-foreground">
-            Only pixels brighter than the threshold glow. Emissive materials above 1.0 (Blender Emission Strength &gt; 1) bloom; unlit sprites top
-            out at 1.0, so lower the threshold to make sprite neon glow.
-          </p>
-        </Section>
+        <BloomEditor viewer={props.viewer} settings={vs} onViewer={onViewer} project={props.projectBloom} onSaveProject={props.onSaveBloom} />
       )}
 
       {sprite?.layers && sprite.layers.length > 0 && (

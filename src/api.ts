@@ -1,4 +1,4 @@
-import type { AssetEntry, AssetSettings, Note, NoteInfo, NoteMarker, NoteStatus, NoteWithState, ServerInfo } from '../shared/types.ts';
+import type { AssetEntry, AssetSettings, BloomSettings, Note, NoteInfo, NoteMarker, NoteStatus, NoteWithState, ServerInfo } from '../shared/types.ts';
 
 export function fileUrl(path: string, version?: number): string {
   const enc = path.split('/').map(encodeURIComponent).join('/');
@@ -13,7 +13,7 @@ async function json<T>(res: Response): Promise<T> {
 
 export const api = {
   info: () => fetch('/api/info').then((r) => json<ServerInfo>(r)),
-  updateConfig: (patch: { lighting?: Record<string, unknown> }) =>
+  updateConfig: (patch: { lighting?: Record<string, unknown>; bloom?: Partial<BloomSettings> | null }) =>
     fetch('/api/config', { method: 'PATCH', body: JSON.stringify(patch) }).then((r) => json<ServerInfo['config']>(r)),
   assets: () =>
     fetch('/api/assets').then((r) => json<{ assets: AssetEntry[]; settings: Record<string, AssetSettings> }>(r)),

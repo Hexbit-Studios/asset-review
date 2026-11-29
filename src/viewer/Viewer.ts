@@ -10,7 +10,7 @@ import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { ModelContent, SpriteContent, StackContent, type Content, type DisplayMode } from './content.ts';
 import { GroundGrid } from './grid.ts';
 import { BUILTIN_PRESETS, BUILTIN_RIGS, buildRig, isBuiltin, type Lighting } from './lighting.ts';
-import type { LightRig } from '../../shared/types.ts';
+import type { BloomSettings, LightRig } from '../../shared/types.ts';
 
 export type { Lighting };
 
@@ -42,9 +42,13 @@ export interface ViewerSettings {
   stackPitch: number;
   /** HDR bloom: only pixels brighter than the threshold glow (emissive / neon materials). */
   bloom: boolean;
-  bloomStrength: number;
-  bloomThreshold: number;
-  bloomRadius: number;
+  /**
+   * This browser's bloom edits. Unset = the project value (review.config.json), else built-in.
+   * The editor always sets all three together, see Viewer.bloomValues().
+   */
+  bloomStrength?: number;
+  bloomThreshold?: number;
+  bloomRadius?: number;
   /** Per-browser edits to lighting presets (anything missing falls back to project, then built-in). */
   lightRigs: Partial<Record<Lighting, LightRig>>;
   /** Models: camera circles the asset (pauses while you drag). */
@@ -73,14 +77,13 @@ export const DEFAULT_SETTINGS: ViewerSettings = {
   stackFill: 1,
   stackPitch: 50,
   bloom: true,
-  bloomStrength: 0.35,
-  bloomThreshold: 1,
-  bloomRadius: 0.2,
   lightRigs: {},
   orbit: false,
   orbitSeconds: 20,
   orbitReverse: false,
 };
+
+export const BUILTIN_BLOOM: BloomSettings = { strength: 0.35, threshold: 1, radius: 0.2 };
 
 const BG_COLORS: Record<Exclude<Background, 'checker'>, string> = {
   dark: '#15151c',
@@ -133,6 +136,8 @@ export class Viewer {
   ppu = 32;
   /** Lighting presets from the project's review.config.json. */
   projectRigs: Partial<Record<string, LightRig>> = {};
+  /** Bloom values from the project's review.config.json. */
+  projectBloom: Partial<BloomSettings> = {};
 
   private timer = new THREE.Timer();
   private composer: EffectComposer;
@@ -273,10 +278,7 @@ export class Viewer {
       if (prev && prev.stackPitch !== s.stackPitch) this.setAngles(this.currentYaw(), s.stackPitch);
     }
 
-    this.bloomPass.strength = s.bloomStrength;
-    this.bloomPass.threshold = s.bloomThreshold;
-    this.bloomPass.radius = s.bloomRadius;
-
+    this.applyBloom();
     this.buildLights();
     this.updateHelpers();
 
@@ -321,8 +323,36 @@ export class Viewer {
     );
   }
 
-  /** Re-apply lighting (e.g. after project rigs change). */
-  refreshLighting() {
+  /** The bloom in effect: browser edits, else project config, else built-in. */
+  bloomValues(): BloomSettings {
+    const s = this.settings;
+    const p = this.projectBloom;
+    return {
+      strength: s.bloomStrength ?? p.strength ?? BUILTIN_BLOOM.strength,
+      threshold: s.bloomThreshold ?? p.threshold ?? BUILTIN_BLOOM.threshold,
+      radius: s.bloomRadius ?? p.radius ?? BUILTIN_BLOOM.radius,
+    };
+  }
+
+  /** Where the bloom values in effect come from. */
+  bloomSource(): 'browser' | 'project' | 'built-in' {
+    const s = this.settings;
+    if (s.bloomStrength !== undefined || s.bloomThreshold !== undefined || s.bloomRadius !== undefined) return 'browser';
+    const p = this.projectBloom;
+    if (p.strength !== undefined || p.threshold !== undefined || p.radius !== undefined) return 'project';
+    return 'built-in';
+  }
+
+  private applyBloom() {
+    const b = this.bloomValues();
+    this.bloomPass.strength = b.strength;
+    this.bloomPass.threshold = b.threshold;
+    this.bloomPass.radius = b.radius;
+  }
+
+  /** Re-apply project defaults (lighting presets, bloom) after review.config.json changes. */
+  refreshProject() {
+    this.applyBloom();
     this.buildLights();
     this.updateHelpers();
     this.emit();
@@ -543,6 +573,7 @@ export class Viewer {
       // The resolved values of the active preset, so the note still describes the exact
       // lighting even if the project preset changes later.
       lightRig: this.rigFor(this.settings.lighting),
+      bloomValues: this.bloomValues(),
       playback: pb
         ? {
             clip: pb.clips[pb.clip]?.name ?? null,

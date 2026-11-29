@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode, type RefObject } from 'react';
 import { Pencil, Plus, RotateCcw, Save, Trash2, X } from 'lucide-react';
-import type { LightRig } from '../../shared/types.ts';
+import type { BloomSettings, LightRig } from '../../shared/types.ts';
 import { BUILTIN_LABELS, BUILTIN_RIGS, cloneRig, isBuiltin, presetNameError, renameKey, type Lighting } from '../viewer/lighting.ts';
 import type { Viewer, ViewerSettings } from '../viewer/Viewer.ts';
 import { Button } from '@/components/ui/button';
@@ -86,18 +86,7 @@ export function LightingEditor(props: {
     if (hasProject) await props.onDeleteProject(preset);
   };
 
-  const badge =
-    source === 'browser' ? (
-      <Badge variant="outline" className="border-warning text-warning">
-        {isNew ? 'new' : 'edited'}
-      </Badge>
-    ) : source === 'project' ? (
-      <Badge variant="outline" className="border-success text-success">
-        project
-      </Badge>
-    ) : (
-      <Badge variant="outline">built-in</Badge>
-    );
+  const badge = <SourceBadge source={source} isNew={isNew} />;
 
   return (
     <Section
@@ -304,6 +293,85 @@ export function LightingEditor(props: {
           </div>
         </div>
       )}
+    </Section>
+  );
+}
+
+type Source = keyof typeof SOURCE_LABEL;
+
+function SourceBadge({ source, isNew }: { source: Source; isNew?: boolean }) {
+  return source === 'browser' ? (
+    <Badge variant="outline" className="border-warning text-warning">
+      {isNew ? 'new' : 'edited'}
+    </Badge>
+  ) : source === 'project' ? (
+    <Badge variant="outline" className="border-success text-success">
+      project
+    </Badge>
+  ) : (
+    <Badge variant="outline">built-in</Badge>
+  );
+}
+
+/**
+ * Bloom strength / threshold / radius. Like lighting: edits are live and kept in this browser,
+ * "Save to project" writes them to review.config.json as everyone's default.
+ */
+export function BloomEditor(props: {
+  viewer: RefObject<Viewer | null>;
+  /** Re-render when the viewer's settings change. */
+  settings: ViewerSettings;
+  onViewer: (patch: Partial<ViewerSettings>) => void;
+  /** Current project values (review.config.json `bloom`), if any. */
+  project: Partial<BloomSettings> | undefined;
+  onSaveProject: (bloom: BloomSettings) => Promise<void>;
+}) {
+  const [saving, setSaving] = useState(false);
+  const v = props.viewer.current;
+  if (!v) return null;
+  const b = v.bloomValues();
+  const source = v.bloomSource();
+  const hasProject = !!props.project && Object.keys(props.project).length > 0;
+  // Edits always store all three values, so the browser copy is complete on its own.
+  const edit = (patch: Partial<BloomSettings>) => {
+    const next = { ...b, ...patch };
+    props.onViewer({ bloomStrength: next.strength, bloomThreshold: next.threshold, bloomRadius: next.radius });
+  };
+  const dropBrowserEdits = () => props.onViewer({ bloomStrength: undefined, bloomThreshold: undefined, bloomRadius: undefined });
+
+  return (
+    <Section id="bloom" title="Bloom" extra={<SourceBadge source={source} />}>
+      <p className="text-xs text-muted-foreground">{SOURCE_LABEL[source]}</p>
+      <Slider label="Strength" min={0} max={3} step={0.05} value={b.strength} onChange={(x) => edit({ strength: x })} />
+      <Slider label="Threshold" min={0} max={2} step={0.05} value={b.threshold} onChange={(x) => edit({ threshold: x })} />
+      <Slider label="Radius" min={0} max={1} step={0.05} value={b.radius} onChange={(x) => edit({ radius: x })} />
+      <p className="text-xs text-muted-foreground">
+        Only pixels brighter than the threshold glow. Emissive materials above 1.0 (Blender Emission Strength &gt; 1) bloom; unlit sprites top out
+        at 1.0, so lower the threshold to make sprite neon glow.
+      </p>
+      <div className="flex flex-wrap gap-2">
+        <Button
+          size="sm"
+          disabled={saving || source === 'project'}
+          title="Write these bloom values to review.config.json so they're the default for everyone using this folder"
+          onClick={async () => {
+            setSaving(true);
+            try {
+              await props.onSaveProject(b);
+              dropBrowserEdits();
+            } finally {
+              setSaving(false);
+            }
+          }}
+        >
+          <Save /> {saving ? 'Saving…' : 'Save to project'}
+        </Button>
+        {source === 'browser' && (
+          <Button size="sm" variant="outline" onClick={dropBrowserEdits} title="Drop this browser's edits">
+            <RotateCcw /> Revert to {hasProject ? 'project' : 'built-in'}
+          </Button>
+        )}
+      </div>
     </Section>
   );
 }

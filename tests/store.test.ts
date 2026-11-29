@@ -85,6 +85,17 @@ describe('ReviewStore', () => {
     expect(store.config).toEqual(cfg);
   });
 
+  it('saves bloom to review.config.json and removes it with null', () => {
+    const root = tmpRoot();
+    fs.writeFileSync(path.join(root, 'review.config.json'), JSON.stringify({ name: 'Game' }));
+    const store = new ReviewStore(root);
+    store.updateConfig({ bloom: { strength: 0.8, threshold: 0.6, radius: 0.3 } });
+    const read = () => JSON.parse(fs.readFileSync(path.join(root, 'review.config.json'), 'utf8'));
+    expect(read()).toEqual({ name: 'Game', bloom: { strength: 0.8, threshold: 0.6, radius: 0.3 } });
+    store.updateConfig({ bloom: null });
+    expect(read()).toEqual({ name: 'Game' });
+  });
+
   it('renames a lighting preset in one write', () => {
     const root = tmpRoot();
     const store = new ReviewStore(root);

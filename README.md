@@ -81,6 +81,8 @@ Edits apply live and are kept in your browser; the section header says **edited*
 
 HDR bloom is on by default (**E** toggles it; strength, threshold and radius are in the inspector). Only pixels brighter than the threshold glow, so emissive materials with Blender Emission Strength above 1 bloom and ordinary lit surfaces don't. Unlit sprites never exceed 1.0, so lower the threshold to make sprite neon glow. Screenshots and notes capture the bloom.
 
+Like lighting, edits are kept in your browser (**edited**) until **Save to project** writes them to `review.config.json` under `bloom`, which makes them everyone's default (**project**). Hand edits to that file apply live. Each note records the bloom values in use (`view.bloomValues`).
+
 ## Reviewing
 
 <table>
@@ -131,7 +133,8 @@ Optional `review.config.json` in the root:
   "texelDensity": 64,
   "pixelsPerUnit": 32,
   "ignore": ["reference", "exports/old"],
-  "lighting": { "night": { "...": "written by Save to project" } }
+  "lighting": { "night": { "...": "written by Save to project" } },
+  "bloom": { "strength": 0.35, "threshold": 1, "radius": 0.2 }
 }
 ```
 
