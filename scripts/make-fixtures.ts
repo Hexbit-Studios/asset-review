@@ -206,11 +206,11 @@ fs.mkdirSync(path.join(out, 'models'), { recursive: true });
   fs.writeFileSync(path.join(out, 'stacks/crate.json'), JSON.stringify({ stack: { slices: N } }, null, 2));
 }
 
-// ---------------------------------------------------------------- Blender: animated turret + skinned android (.glb + .blend)
+// ---------------------------------------------------------------- Blender: animated turret, skinned android, shape-keyed slime (.glb + .blend)
 
 const blender = findBlender();
 if (blender) {
-  for (const name of ['turret', 'android']) {
+  for (const name of ['turret', 'android', 'slime']) {
     const script = path.join(here, `blender/${name}.py`);
     const res = spawnSync(blender, ['--background', '--factory-startup', '--python', script, '--', path.join(out, 'models')], {
       encoding: 'utf8',

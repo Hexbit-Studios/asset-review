@@ -17,6 +17,7 @@ import { cn } from '@/lib/utils';
 import { Section, Slider } from './controls.tsx';
 import { CheckField } from './Timeline.tsx';
 import { BloomEditor, LightingEditor } from './LightingEditor.tsx';
+import { MorphEditor } from './MorphEditor.tsx';
 
 const STATUSES: [AssetStatus, string, string][] = [
   ['unreviewed', 'Unreviewed', 'data-[state=on]:bg-muted data-[state=on]:text-foreground'],
@@ -195,6 +196,8 @@ export function Inspector(props: {
           </CheckField>
         </Section>
       )}
+
+      {kind === 'model' && <MorphEditor key={entry.path} viewer={props.viewer} />}
 
       {(kind === 'model' || vs.litSprites) && (
         <LightingEditor

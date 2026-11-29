@@ -9,6 +9,7 @@ import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPa
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { ModelContent, SpriteContent, StackContent, type Content, type DisplayMode } from './content.ts';
 import { GroundGrid } from './grid.ts';
+import { applyMorphState, morphState, type MorphState } from './morphs.ts';
 import { BUILTIN_PRESETS, BUILTIN_RIGS, buildRig, isBuiltin, type Lighting } from './lighting.ts';
 import type { BloomSettings, LightRig } from '../../shared/types.ts';
 
@@ -567,6 +568,7 @@ export class Viewer {
     const t = this.controls.target;
     const r = (n: number) => Math.round(n * 1e4) / 1e4;
     const pb = this.content?.playback.state();
+    const c = this.content;
     return {
       camera: { position: [r(p.x), r(p.y), r(p.z)], target: [r(t.x), r(t.y), r(t.z)], zoom: r(this.camera.zoom), ortho: this.usesOrtho },
       settings: { ...this.settings },
@@ -574,6 +576,7 @@ export class Viewer {
       // lighting even if the project preset changes later.
       lightRig: this.rigFor(this.settings.lighting),
       bloomValues: this.bloomValues(),
+      morphs: c instanceof ModelContent && c.morphs.length ? morphState(c.morphs) : undefined,
       playback: pb
         ? {
             clip: pb.clips[pb.clip]?.name ?? null,
@@ -603,6 +606,8 @@ export class Viewer {
       this.camera.lookAt(this.controls.target);
       this.controls.update();
     }
+    const c = this.content;
+    if (c instanceof ModelContent && c.morphs.length) applyMorphState(c.morphs, v.morphs as MorphState | undefined);
     const pb = v.playback;
     if (pb && this.content) {
       if (pb.inPlace !== undefined) this.content.playback.setInPlace?.(!!pb.inPlace);

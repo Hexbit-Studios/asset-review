@@ -64,6 +64,7 @@ Each note is its own file, so concurrent notes rarely conflict. Screenshots are 
 - glTF stores no frame rate, so it's detected from the key times (Blender exports a key on every frame). Steps and frame numbers use that rate, for example `f13 / 25 @24fps`.
 - **In place** (or **R**) removes the root's horizontal travel so walk and run cycles play on the spot. The vertical bob is kept. It only appears when a clip actually moves its root, and it works through rotated or scaled armatures (Mixamo FBX, Blender).
 - Blender: each action must be pushed to an NLA track or have a fake user, or only the active action gets exported. `scripts/blender/android.py` shows the pattern.
+- **Morph targets** (Blender shape keys, blend shapes) get a 0–1 slider each in the inspector, grouped per object, with **Reset all** back to the weights stored in the file. The Info box counts them. Notes record the weights, so **Go to view** restores the exact shape. Weights the current clip animates are overridden by it, and the section says which clip. `scripts/blender/slime.py` builds an example.
 
 ## Lighting
 
