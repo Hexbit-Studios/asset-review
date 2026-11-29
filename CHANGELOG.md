@@ -1,22 +1,21 @@
 # Changelog
 
-## Unreleased
+## 0.3.0
 
 Features
-- glTF files with KTX2 / Basis Universal textures (`KHR_texture_basisu`, e.g. from gltf-transform) now load. Textures are transcoded to whatever the GPU supports, and the Info box shows each texture's format, e.g. `KTX2 ETC1S → BC7` (#2).
-- Crossfade preview between animation clips: choose a clip to blend into, the fade length and whether to sync the clips' phase (walk ↔ run). The preview plays both clips with the fade in between and loops; scrubbing, stepping and notes work through it (#5).
-- New example model, `models/crate_ktx2.glb`, with an ETC1S base colour and a UASTC normal map.
-- Before / after comparison for notes: *Compare* on a note (or V) restores its view and overlays the original screenshot on the live render with a draggable divider, lined up even when the window size changed (#1).
-- Draw on note screenshots: arrow, ellipse and freehand tools with a choice of colours and undo. Drawings are stored as vectors in the note, burned into its screenshot, shown over the viewport on *Go to view*, and listed with coordinates by `asset-review notes` (#3).
-- Animated GIF and WebP play in Safari and Firefox too. Built-in decoders read them in every browser (frames identical to Chrome's), replacing Safari's own decoder, which loses transparency. The Info box shows the decoder used (#8).
-- New examples: `sprites/beacon.gif` and `sprites/beacon.webp`, with partial frames, transparency and disposal.
-- Create a sheet JSON for sprite sheets that don't have one: *Create sheet JSON…* in the Layout section (or `asset-review sheet`) describes the grid, timing and named animations and writes `name.json` beside the image in Aseprite's format, so the sheet animates here and loads in engines. An existing JSON is only updated after confirming (`--force` in the CLI), keeping keys it doesn't write (#11).
+- **Before / after comparison.** *Compare* on a note card (or V while viewing a note) restores the note's view and lays its original screenshot over the live render, split by a divider you can drag (or move with the arrow keys): before on the left, now on the right. The screenshot is placed the way the camera scales, so it lines up even when the window is a different size from when the note was written: 3D views fit by height, sprite and stack views keep their pixel size (#1).
+- **Draw on note screenshots.** The note dialog has arrow, ellipse and freehand tools in five colours, with *Undo* (⌘/Ctrl+Z). Drawings are stored as vectors in the note (`strokes`, in the same 0–1 coordinates as markers), burned into the marked screenshot (the clean one stays untouched), drawn over the viewport on *Go to view*, and listed with their coordinates by `asset-review notes` so agents can read them (#3).
+- **Crossfade preview between clips.** The timeline's *blend…* menu picks a clip to fade into, with a fade length and *sync* (keep both clips at the same point in their cycle, for walk ↔ run). The preview plays the first clip once, fades, plays the second once and loops, with the fade marked on the scrub bar. Scrubbing, frame steps, pausing and notes work anywhere in the blend, and *Go to view* restores it (#5).
+- **Create a sheet JSON for sheets without one.** *Create sheet JSON…* in the Layout section describes a sprite sheet: grid by columns × rows or frame size, margin and spacing, frame count (trailing empty cells are skipped), fps with per-frame durations, and named frame ranges with a direction, with numbered cells and a live preview of each animation. Saving writes `name.json` beside the image in Aseprite's format, so the sheet animates here and loads in Phaser, PixiJS and other Aseprite-JSON readers. It starts from the current grid layout, so converting one is a click. An existing JSON is only updated after you confirm, and keeps the keys this doesn't write. CLI: `asset-review sheet sprites/chip_spin.png --cols 8 --fps 12 --tag spin:0-7,half:0-3:pingpong` (`--force` to update) (#11).
+- **Animated GIF and WebP in every browser.** They used to animate only in Chromium. Built-in decoders now read them everywhere, with per-frame timing, transparency and partial-frame updates: frames match Chrome's own decoder pixel for pixel, while Safari's decoder loses transparency and mis-draws partial frames. The Info box names the decoder (#8).
+- **KTX2 / Basis Universal textures in glTF.** Files using `KHR_texture_basisu` (e.g. from gltf-transform) now load; textures are transcoded to whatever the GPU supports, and the Info box shows how each one is stored, e.g. `KTX2 ETC1S → BC7` (#2).
+- New examples: `models/crate_ktx2.glb` (ETC1S base colour, UASTC normal map), and `sprites/beacon.gif` / `beacon.webp` (partial frames, transparency, both disposal modes).
 - `pnpm screenshots` regenerates the README screenshots from the examples with Playwright, so they stay current after UI changes (#9).
 
 Fixes
-- An image now reloads when a sheet JSON appears beside it, instead of only after selecting another asset and coming back.
+- An image reloads when a sheet JSON appears beside it, instead of only after selecting another asset and coming back.
 - A note's markers stay on the spot they marked when the window is a different size from when the note was written.
-- The file-change stream test was still flaky after 0.2.0: it dropped stream reads that timed out, losing the event it was waiting for. It now keeps one read pending.
+- The file-change stream test was still flaky after 0.2.0: it dropped stream reads that timed out, losing the event it waited for.
 
 ## 0.2.0
 
