@@ -80,22 +80,25 @@ describe('production server', () => {
     const reader = res.body!.getReader();
     const decoder = new TextDecoder();
     let buffer = '';
-    // Add an asset. The watcher may still be scanning (no fixed wait is long enough on a busy
-    // machine), so rewrite the file every second until an event arrives.
+    // Add an asset. The watcher may still be scanning, so rewrite the file every second until
+    // an event arrives.
     const file = path.join(root, 'sprites/new.png');
     let lastWrite = 0;
     const deadline = Date.now() + 8000;
+    // One read at a time: a read abandoned on timeout would still take the next chunk, and
+    // that chunk would be lost (this is what made the test flaky).
+    let pending: Promise<ReadableStreamReadResult<Uint8Array>> | null = null;
     while (!buffer.includes('event: fs') && Date.now() < deadline) {
       if (Date.now() - lastWrite > 1000) {
         fs.writeFileSync(file, `x${Date.now()}`);
         lastWrite = Date.now();
       }
-      const { value, done } = await Promise.race([
-        reader.read(),
-        new Promise<{ value?: Uint8Array; done: boolean }>((r) => setTimeout(() => r({ done: false }), 500)),
-      ]);
-      if (done) break;
-      if (value) buffer += decoder.decode(value);
+      pending ??= reader.read();
+      const result = await Promise.race([pending, new Promise<null>((r) => setTimeout(() => r(null), 250))]);
+      if (!result) continue;
+      pending = null;
+      if (result.done) break;
+      buffer += decoder.decode(result.value);
     }
     controller.abort();
     expect(buffer).toContain('event: fs');
