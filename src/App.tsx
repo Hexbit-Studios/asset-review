@@ -656,6 +656,13 @@ export function App() {
                   const config = await api.updateConfig({ lighting: { [preset]: null } });
                   setInfo((i) => (i ? { ...i, config } : i));
                 }}
+                onRenameProjectLighting={async (from, to) => {
+                  const rig = info?.config.lighting?.[from];
+                  if (!rig) return;
+                  const config = await api.updateConfig({ lighting: { [to]: rig, [from]: null } });
+                  setInfo((i) => (i ? { ...i, config } : i));
+                  flash(`Renamed the ${from} lighting to ${to} in review.config.json`);
+                }}
               />
             </TabsContent>
             <TabsContent value="notes" className="min-h-0 flex-1 overflow-y-auto border-t">

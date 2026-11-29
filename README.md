@@ -73,7 +73,7 @@ Presets: **studio**, **day**, **night** (neutral moonlight with a cool rim, suit
 - a key light (sun or moon) with direction, height and shadows
 - up to six accent point lights, whose height can go negative to light from below like street neon.
 
-**+ New preset** adds your own (for example "rainy alley" or "club interior"), starting as a copy of the active lighting. Custom presets appear in the lighting dropdown and the **L** cycle, and can be deleted; built-ins can only be edited or reverted.
+**+ New preset** adds your own (for example "rainy alley" or "club interior"), starting as a copy of the active lighting. Custom presets appear in the lighting dropdown and the **L** cycle, and can be renamed or deleted (both also update `review.config.json` when the preset is saved there); built-ins can only be edited or reverted.
 
 Edits apply live and are kept in your browser; the section header says **edited**. **Save to project** writes the preset to `review.config.json` under `lighting`, which makes it the default for anyone reviewing that folder. Editing that file by hand also applies live. Each note records the exact lighting values in use when it was written (`view.lightRig`).
 

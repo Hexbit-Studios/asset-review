@@ -85,6 +85,14 @@ describe('ReviewStore', () => {
     expect(store.config).toEqual(cfg);
   });
 
+  it('renames a lighting preset in one write', () => {
+    const root = tmpRoot();
+    const store = new ReviewStore(root);
+    store.updateConfig({ lighting: { 'Rainy alley': { exposure: 1.4 } as any, night: { exposure: 2 } as any } });
+    store.updateConfig({ lighting: { 'Wet alley': { exposure: 1.4 } as any, 'Rainy alley': null } as any });
+    expect(Object.keys(store.config.lighting ?? {}).sort()).toEqual(['Wet alley', 'night']);
+  });
+
   it('creates review.config.json when there is none', () => {
     const root = tmpRoot();
     new ReviewStore(root).updateConfig({ lighting: { night: { exposure: 2 } as any } });

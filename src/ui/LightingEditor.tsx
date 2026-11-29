@@ -1,7 +1,7 @@
-import { useState, type ReactNode, type RefObject } from 'react';
-import { Plus, RotateCcw, Save, Trash2, X } from 'lucide-react';
+import { useEffect, useState, type ReactNode, type RefObject } from 'react';
+import { Pencil, Plus, RotateCcw, Save, Trash2, X } from 'lucide-react';
 import type { LightRig } from '../../shared/types.ts';
-import { BUILTIN_LABELS, BUILTIN_RIGS, cloneRig, isBuiltin, presetNameError, type Lighting } from '../viewer/lighting.ts';
+import { BUILTIN_LABELS, BUILTIN_RIGS, cloneRig, isBuiltin, presetNameError, renameKey, type Lighting } from '../viewer/lighting.ts';
 import type { Viewer, ViewerSettings } from '../viewer/Viewer.ts';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -27,17 +27,23 @@ export function LightingEditor(props: {
   onViewer: (patch: Partial<ViewerSettings>) => void;
   onSaveProject: (preset: Lighting, rig: LightRig) => Promise<void>;
   onDeleteProject: (preset: Lighting) => Promise<void>;
+  /** Rename the project copy of a preset in review.config.json. */
+  onRenameProject: (from: Lighting, to: Lighting) => Promise<void>;
 }) {
   const v = props.viewer.current;
   const [saving, setSaving] = useState(false);
-  const [newName, setNewName] = useState<string | null>(null);
-  if (!v) return null;
+  // The name field, when open: for a new preset or for renaming the active one.
+  const [naming, setNaming] = useState<{ mode: 'new' | 'rename'; value: string } | null>(null);
   const preset = props.settings.lighting;
+  // Switching presets closes the name field (a rename is always of the active preset).
+  useEffect(() => setNaming(null), [preset]);
+  if (!v) return null;
   const rig = v.rigFor(preset);
   const source = v.rigSource(preset);
   const hasProject = !!v.projectRigs[preset];
   const builtin = isBuiltin(preset);
-  const nameError = newName === null ? null : presetNameError(newName, v.presetNames());
+  const nameError =
+    naming === null ? null : presetNameError(naming.value, v.presetNames(), naming.mode === 'rename' ? preset : undefined);
   const isNew = source === 'browser' && !builtin && !hasProject;
 
   const update = (fn: (r: LightRig) => void) => {
@@ -50,12 +56,28 @@ export function LightingEditor(props: {
     props.onViewer({ lightRigs: rest });
   };
   const createPreset = () => {
-    if (newName === null || nameError) return;
-    const name = newName.trim();
+    if (naming === null || nameError) return;
+    const name = naming.value.trim();
     // A new preset starts as a copy of whatever is active now.
     props.onViewer({ lighting: name, lightRigs: { ...props.settings.lightRigs, [name]: cloneRig(rig) } });
-    setNewName(null);
+    setNaming(null);
   };
+  const renamePreset = async () => {
+    if (naming === null || nameError || builtin) return;
+    const to = naming.value.trim();
+    setSaving(true);
+    try {
+      // Project copy first: if writing the config fails, nothing is renamed.
+      if (hasProject) await props.onRenameProject(preset, to);
+      // Read the latest browser edits from the viewer (the await may have let them change).
+      const rigs = props.viewer.current?.settings.lightRigs ?? props.settings.lightRigs;
+      props.onViewer({ lighting: to, lightRigs: renameKey(rigs, preset, to) });
+      setNaming(null);
+    } finally {
+      setSaving(false);
+    }
+  };
+  const submitName = () => (naming?.mode === 'rename' ? renamePreset() : createPreset());
   const deletePreset = async () => {
     const where = hasProject ? ' from this browser and from review.config.json' : '';
     if (!confirm(`Delete the "${preset}" lighting preset${where}?`)) return;
@@ -222,11 +244,26 @@ export function LightingEditor(props: {
         )}
       </div>
 
-      {newName === null ? (
+      {naming === null ? (
         <div className="flex flex-wrap gap-2">
-          <Button size="sm" variant="outline" onClick={() => setNewName('')} title="Create a new preset starting from the current lighting">
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => setNaming({ mode: 'new', value: '' })}
+            title="Create a new preset starting from the current lighting"
+          >
             <Plus /> New preset
           </Button>
+          {!builtin && (
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => setNaming({ mode: 'rename', value: preset })}
+              title={hasProject ? 'Rename this preset here and in review.config.json' : 'Rename this custom preset'}
+            >
+              <Pencil /> Rename
+            </Button>
+          )}
           {!builtin && (
             <Button size="sm" variant="destructive" onClick={deletePreset} title="Delete this custom preset">
               <Trash2 /> Delete preset
@@ -239,23 +276,31 @@ export function LightingEditor(props: {
             autoFocus
             className="h-8"
             placeholder="Preset name, e.g. rainy alley"
-            value={newName}
-            aria-invalid={newName.trim() !== '' && !!nameError}
-            onChange={(e) => setNewName(e.target.value)}
+            aria-label={naming.mode === 'rename' ? `New name for ${preset}` : 'Name for the new preset'}
+            value={naming.value}
+            aria-invalid={naming.value.trim() !== '' && !!nameError}
+            onFocus={(e) => naming.mode === 'rename' && e.target.select()}
+            onChange={(e) => setNaming({ ...naming, value: e.target.value })}
             onKeyDown={(e) => {
-              if (e.key === 'Enter') createPreset();
-              if (e.key === 'Escape') setNewName(null);
+              if (e.key === 'Enter') submitName();
+              if (e.key === 'Escape') setNaming(null);
             }}
           />
-          {newName.trim() !== '' && nameError && <p className="text-xs text-destructive">{nameError}</p>}
+          {naming.value.trim() !== '' && naming.value.trim() !== preset && nameError && <p className="text-xs text-destructive">{nameError}</p>}
           <div className="flex items-center gap-2">
-            <Button size="sm" disabled={!!nameError} onClick={createPreset}>
-              Create
+            <Button size="sm" disabled={!!nameError || saving} onClick={submitName}>
+              {naming.mode === 'rename' ? (saving ? 'Renaming…' : 'Rename') : 'Create'}
             </Button>
-            <Button size="sm" variant="ghost" onClick={() => setNewName(null)}>
+            <Button size="sm" variant="ghost" onClick={() => setNaming(null)}>
               Cancel
             </Button>
-            <span className="text-xs text-muted-foreground">Starts as a copy of {builtin ? BUILTIN_LABELS[preset] : preset}.</span>
+            <span className="text-xs text-muted-foreground">
+              {naming.mode === 'rename'
+                ? hasProject
+                  ? 'Also renames it in review.config.json.'
+                  : 'Only in this browser.'
+                : `Starts as a copy of ${builtin ? BUILTIN_LABELS[preset] : preset}.`}
+            </span>
           </div>
         </div>
       )}

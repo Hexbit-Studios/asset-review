@@ -44,6 +44,7 @@ export function Inspector(props: {
   onViewer: (patch: Partial<ViewerSettings>) => void;
   onSaveLighting: (preset: Lighting, rig: LightRig) => Promise<void>;
   onDeleteProjectLighting: (preset: Lighting) => Promise<void>;
+  onRenameProjectLighting: (from: Lighting, to: Lighting) => Promise<void>;
 }) {
   const { entry, settings, sprite, kind, viewerSettings: vs, onViewer } = props;
   const [stats, setStats] = useState<Stat[]>([]);
@@ -200,6 +201,7 @@ export function Inspector(props: {
           onViewer={onViewer}
           onSaveProject={props.onSaveLighting}
           onDeleteProject={props.onDeleteProjectLighting}
+          onRenameProject={props.onRenameProjectLighting}
         />
       )}
 
