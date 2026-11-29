@@ -273,6 +273,7 @@ export function App() {
         viewer.assetPath = entry.path;
         if (prevPb && prevPb.clip >= 0) {
           res.content.playback.setClip(prevPb.clip);
+          if (prevPb.transition) res.content.playback.setTransition?.(prevPb.transition);
           if (prevPb.playing) res.content.playback.play();
           else res.content.playback.seek(prevPb.time);
         }
@@ -330,7 +331,9 @@ export function App() {
     const s = v.settings;
     const parts = [
       selected ?? '(no asset)',
-      pb && pb.clip >= 0
+      pb && pb.clip >= 0 && pb.transition
+        ? `${pb.clips[pb.clip]?.name} → ${pb.clips[pb.transition.to]?.name} (${pb.transition.fade}s fade${pb.transition.sync ? ', synced' : ''}) · ${pb.time < pb.transition.fadeStart ? 'before' : pb.time < pb.transition.fadeEnd ? 'during' : 'after'} the fade, ${pb.time.toFixed(2)}s of ${pb.duration.toFixed(2)}s${pb.inPlace ? ' · in place' : ''}`
+        : pb && pb.clip >= 0
         ? `${pb.clips[pb.clip]?.name} · ${pb.unit === 'frames' ? `frame ${(pb.frameInClip ?? 0) + 1}/${pb.frameCount}` : pb.unit === 'degrees' ? `${pb.time.toFixed(0)}°` : `f${Math.round(pb.time * (pb.fps ?? 30))} (${pb.time.toFixed(2)}s @${pb.fps ?? 30}fps)${pb.inPlace ? ' · in place' : ''}`}`
         : null,
     ].filter(Boolean);

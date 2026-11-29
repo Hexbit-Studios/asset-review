@@ -587,6 +587,9 @@ export class Viewer {
             frameInClip: pb.frameInClip,
             fps: pb.fps,
             inPlace: pb.inPlace,
+            transition: pb.transition
+              ? { to: pb.clips[pb.transition.to]?.name, fade: pb.transition.fade, sync: pb.transition.sync }
+              : undefined,
             unit: pb.unit,
           }
         : null,
@@ -616,6 +619,8 @@ export class Viewer {
       const st = this.content.playback.state();
       const idx = st.clips.findIndex((c) => c.name === pb.clip);
       if (idx >= 0) this.content.playback.setClip(idx);
+      const to = pb.transition ? st.clips.findIndex((c) => c.name === pb.transition.to) : -1;
+      this.content.playback.setTransition?.(to >= 0 ? { to, fade: Number(pb.transition.fade) || 0, sync: !!pb.transition.sync } : null);
       this.content.playback.pause();
       this.content.playback.seek(pb.time ?? 0);
     }

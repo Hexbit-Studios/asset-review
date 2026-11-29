@@ -10,14 +10,19 @@ import { cn } from '@/lib/utils';
 import { AppSelect } from './controls.tsx';
 
 const SPEEDS = [0.1, 0.25, 0.5, 1, 1.5, 2];
+const FADES = [0.1, 0.25, 0.5, 1, 2];
+const DEFAULT_FADE = 0.25;
 
 export function Timeline({ playback: st, viewer }: { playback: PlaybackState | null; viewer: RefObject<Viewer | null> }) {
   const pb = () => viewer.current?.content?.playback;
   if (!st || st.clips.length === 0)
     return <div className="flex h-11 items-center border-t bg-card px-3 text-sm text-muted-foreground">No animation</div>;
 
-  const label =
-    st.unit === 'frames'
+  const tr = st.transition;
+  const pct = (t: number) => `${(100 * t) / (st.duration || 1)}%`;
+  const label = tr
+    ? `${st.time < tr.fadeStart ? st.clips[st.clip].name : st.time < tr.fadeEnd ? 'fading' : st.clips[tr.to].name} · ${st.time.toFixed(2)} / ${st.duration.toFixed(2)}s`
+    : st.unit === 'frames'
       ? `${(st.frameInClip ?? 0) + 1} / ${st.frameCount}  (#${st.frame})`
       : st.unit === 'degrees'
         ? `${st.time.toFixed(0)}°`
@@ -34,6 +39,40 @@ export function Timeline({ playback: st, viewer }: { playback: PlaybackState | n
         />
       ) : (
         <span className="px-1 text-sm text-muted-foreground">{st.clips[0].name}</span>
+      )}
+
+      {st.unit === 'seconds' && st.clips.length > 1 && (
+        <div className="flex items-center gap-2">
+          <AppSelect
+            title="Crossfade into another clip, to judge the transition"
+            value={tr ? String(tr.to) : 'none'}
+            onChange={(v) =>
+              pb()?.setTransition?.(v === 'none' ? null : { to: Number(v), fade: tr?.fade ?? DEFAULT_FADE, sync: tr?.sync ?? false })
+            }
+            options={[
+              { value: 'none', label: 'blend…' },
+              ...st.clips.flatMap((c, i) => (i === st.clip ? [] : [{ value: String(i), label: `→ ${c.name}` }])),
+            ]}
+          />
+          {tr && (
+            <>
+              <AppSelect
+                title="Crossfade duration"
+                value={String(tr.fade)}
+                onChange={(v) => pb()?.setTransition?.({ ...tr, fade: Number(v) })}
+                options={[...new Set([...FADES, tr.fade])].sort((a, b) => a - b).map((f) => ({ value: String(f), label: `${f}s fade` }))}
+              />
+              <CheckField
+                id="tl-sync"
+                checked={tr.sync}
+                onChange={(v) => pb()?.setTransition?.({ ...tr, sync: v })}
+                title="Keep both clips at the same point in their cycle (e.g. the same foot down), for walk ↔ run"
+              >
+                sync
+              </CheckField>
+            </>
+          )}
+        </div>
       )}
 
       <div className="flex items-center gap-0.5">
@@ -78,18 +117,28 @@ export function Timeline({ playback: st, viewer }: { playback: PlaybackState | n
           ))}
         </div>
       ) : (
-        <Slider
-          className="min-w-24 flex-1"
-          min={0}
-          max={st.duration || 1}
-          step={st.unit === 'degrees' ? 1 : 1 / 120}
-          value={[st.time]}
-          aria-label="Scrub"
-          onValueChange={([v]) => {
-            pb()?.pause();
-            pb()?.seek(v);
-          }}
-        />
+        <div className="relative flex min-w-24 flex-1 items-center">
+          <Slider
+            className="flex-1"
+            min={0}
+            max={st.duration || 1}
+            step={st.unit === 'degrees' ? 1 : 1 / 120}
+            value={[st.time]}
+            aria-label="Scrub"
+            onValueChange={([v]) => {
+              pb()?.pause();
+              pb()?.seek(v);
+            }}
+          />
+          {tr && (
+            // Where the fade happens on the scrub bar.
+            <div
+              className="pointer-events-none absolute top-1/2 h-2 -translate-y-1/2 rounded-full bg-foreground/30"
+              style={{ left: pct(tr.fadeStart), width: `max(2px, ${pct(tr.fadeEnd - tr.fadeStart)})` }}
+              title="Crossfade"
+            />
+          )}
+        </div>
       )}
 
       <span className="min-w-36 text-right font-mono text-xs text-muted-foreground tabular-nums">{label}</span>
