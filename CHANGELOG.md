@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.2.0
+
+Features
+- **Morph targets (shape keys).** Models with morph targets get a *Morph targets* section in the inspector: a 0–1 slider per target, grouped per object, and *Reset all* back to the weights stored in the file. A mesh exported with several materials (several glTF primitives sharing one set of targets) shows as a single object. The Info box counts the targets. Notes record any weights you changed (`view.morphs`), so *Go to view* restores the exact shape. When the current clip animates some weights, those objects are tagged *animated by <clip>*, since the clip overrides their sliders (#4).
+- **Bloom saved to the project.** Bloom now works like lighting: edits are kept in your browser (*edited*), *Save to project* writes them to `review.config.json` under `bloom` as the default for everyone reviewing the folder (*project*), and *Revert* drops your edits. Editing the file by hand applies live. Notes record the bloom in effect (`view.bloomValues`) (#6).
+- **Rename lighting presets.** Custom presets have a *Rename* button. A preset saved to the project is renamed in `review.config.json` too, in one write, and stays selected. Names that clash with another preset or a built-in are refused; changing only the case is allowed (#7).
+- New example model, `models/slime.glb`: a body with squash / stretch shape keys driven by a *bounce* clip, and a two-material face with blink / look / wide shape keys to pose by hand. Built by `scripts/blender/slime.py` (`pnpm fixtures`).
+
+Fixes
+- Inspector sliders now have accessible names, so screen readers announce what each one controls (the label was on the slider track instead of the thumb).
+- Saved bloom values that were never edited (still the old defaults) are cleared on upgrade, so a project's `bloom` setting takes effect. Values you did change are kept as your browser's edits.
+- The file-change stream test no longer fails at random on slow machines.
+
 ## 0.1.1
 
 Fixes
