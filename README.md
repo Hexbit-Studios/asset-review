@@ -104,6 +104,7 @@ Like lighting, edits are kept in your browser (**edited**) until **Save to proje
 - **Orbit** (or **C**) circles the camera around a 3D model. Speed (seconds per turn) and direction are in the inspector. Dragging takes over and the orbit resumes when you let go. Restoring a note's view always stops orbiting.
 - **Notes on info items:** hover any row in the inspector's Info box (triangles, size, texel density per mesh, textures, warnings…) and click **✎** to write a note about that item. The note records the item and its value at the time (CLI: `- about: Texel density: barrel_0 = 320.8 px/m`). Rows with active notes show a badge; click it to jump to the note.
 - **Go to view** on a note restores the exact camera, frame, lighting and settings from when it was written.
+- **Compare** (or **V** while viewing a note) checks a fix: it restores the note's view and lays the note's original screenshot over the live render, split by a divider you can drag: before on the left, now on the right. It lines up even if the window size changed since the note was written.
 - When an asset changes on disk it reloads in place and keeps your camera. Notes written before the change are tagged **updated since**. The check compares file contents, so re-saving or re-exporting an identical file doesn't trigger it.
 - If an asset is moved or deleted, its notes stay: they're tagged **asset missing** and listed under *missing assets* at the bottom of the asset list.
 - Drag files or folders onto the window to copy them into `_inbox/` (handy for contractor deliveries).

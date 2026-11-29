@@ -6,9 +6,11 @@ Features
 - glTF files with KTX2 / Basis Universal textures (`KHR_texture_basisu`, e.g. from gltf-transform) now load. Textures are transcoded to whatever the GPU supports, and the Info box shows each texture's format, e.g. `KTX2 ETC1S → BC7` (#2).
 - Crossfade preview between animation clips: choose a clip to blend into, the fade length and whether to sync the clips' phase (walk ↔ run). The preview plays both clips with the fade in between and loops; scrubbing, stepping and notes work through it (#5).
 - New example model, `models/crate_ktx2.glb`, with an ETC1S base colour and a UASTC normal map.
+- Before / after comparison for notes: *Compare* on a note (or V) restores its view and overlays the original screenshot on the live render with a draggable divider, lined up even when the window size changed (#1).
 - `pnpm screenshots` regenerates the README screenshots from the examples with Playwright, so they stay current after UI changes (#9).
 
 Fixes
+- A note's markers stay on the spot they marked when the window is a different size from when the note was written.
 - The file-change stream test was still flaky after 0.2.0: it dropped stream reads that timed out, losing the event it was waiting for. It now keeps one read pending.
 
 ## 0.2.0

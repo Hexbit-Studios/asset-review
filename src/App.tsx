@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { X } from 'lucide-react';
 import { toast } from 'sonner';
 import { useDefaultLayout } from 'react-resizable-panels';
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from '@/components/ui/resizable';
@@ -20,6 +19,7 @@ import { copyToClipboard, drawMarkers, toPng, withCaption } from './ui/capture.t
 import { AssetList, type AssetFilter } from './ui/AssetList.tsx';
 import { Toolbar } from './ui/Toolbar.tsx';
 import { Timeline } from './ui/Timeline.tsx';
+import { NoteOverlay } from './ui/NoteOverlay.tsx';
 import { Inspector } from './ui/Inspector.tsx';
 import { NotesPanel } from './ui/NotesPanel.tsx';
 import { NoteComposer, type ComposerState } from './ui/NoteComposer.tsx';
@@ -96,6 +96,11 @@ export function App() {
   const [tab, setTab] = useState<'inspect' | 'notes'>('inspect');
   const [composer, setComposer] = useState<ComposerState | null>(null);
   const [focusedNote, setFocusedNote] = useState<string | null>(null);
+  // Before / after comparison for the focused note (see NoteOverlay).
+  const [comparing, setComparing] = useState(false);
+  useEffect(() => {
+    if (!focusedNote) setComparing(false);
+  }, [focusedNote]);
   const [help, setHelp] = useState(false);
   const [lightbox, setLightbox] = useState<string | null>(null);
   const [dragging, setDragging] = useState(false);
@@ -391,8 +396,9 @@ export function App() {
   }, [captionLines, selected, flash]);
 
   const restoreNote = useCallback(
-    (note: Note) => {
+    (note: Note, compare = false) => {
       setFocusedNote(note.id);
+      setComparing(compare);
       if (note.asset === selected && viewerRef.current?.assetPath === note.asset) {
         if (note.view) viewerRef.current.applyViewState(note.view);
       } else {
@@ -454,6 +460,7 @@ export function App() {
       if (PRESET_KEYS[k]) return v.preset(PRESET_KEYS[k]);
       if (k === 'o') return setViewer({ ortho: !v.settings.ortho });
       if (k === 'c') return setViewer({ orbit: !v.settings.orbit });
+      if (k === 'v' && focusedNote) return setComparing((c) => !c);
       if (k === 'g') return setViewer({ grid: !v.settings.grid });
       if (k === 'e') return setViewer({ bloom: !v.settings.bloom });
       if (k === 'h') return setViewer({ human: !v.settings.human });
@@ -470,7 +477,7 @@ export function App() {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [composer, lightbox, help, move, startNote, screenshot, setViewer, selected, saveAssetSettings, theme.cycle]);
+  }, [composer, lightbox, help, move, startNote, screenshot, setViewer, selected, saveAssetSettings, theme.cycle, focusedNote]);
 
   // ---------------------------------------------------------------- drag & drop
 
@@ -593,23 +600,14 @@ export function App() {
               onMouseLeave={() => (cursorRef.current = null)}
             >
               {focused && focused.asset === selected && (
-                <div className="pointer-events-none absolute inset-0">
-                  {focused.markers.map((m, i) => (
-                    <div key={i} className="note-marker" style={{ left: `${m.x * 100}%`, top: `${m.y * 100}%` }}>
-                      {focused.markers.length > 1 && (
-                        <span className="absolute -top-4 left-6 bg-primary px-1 font-mono text-xs font-bold text-primary-foreground">{i + 1}</span>
-                      )}
-                    </div>
-                  ))}
-                  <div className="pointer-events-auto absolute bottom-2.5 left-2.5 flex max-w-[60%] items-start gap-2 rounded-lg border border-primary bg-popover/90 px-2.5 py-1.5 text-sm text-popover-foreground backdrop-blur">
-                    <span>
-                      <b>Note view</b> {focused.text.slice(0, 120)}
-                    </span>
-                    <Button variant="ghost" size="icon-xs" onClick={() => setFocusedNote(null)} aria-label="Close note view">
-                      <X />
-                    </Button>
-                  </div>
-                </div>
+                <NoteOverlay
+                  note={focused}
+                  pixelSpace={contentKind === 'sprite' || contentKind === 'stack'}
+                  comparing={comparing}
+                  onCompare={setComparing}
+                  onRealign={() => restoreNote(focused, comparing)}
+                  onClose={() => setFocusedNote(null)}
+                />
               )}
               {loading && <Overlay>Loading…</Overlay>}
               {error && (
@@ -693,6 +691,7 @@ export function App() {
                 author={info?.author ?? 'reviewer'}
                 focused={focusedNote}
                 onRestore={restoreNote}
+                onCompare={(n) => restoreNote(n, true)}
                 onOpenImage={setLightbox}
                 onChanged={(n) => setNotes((all) => all.map((x) => (x.id === n.id ? { ...n, assetState: x.assetState } : x)))}
                 onDeleted={(id) => setNotes((all) => all.filter((x) => x.id !== id))}
