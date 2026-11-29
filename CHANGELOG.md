@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+Features
+- glTF files with KTX2 / Basis Universal textures (`KHR_texture_basisu`, e.g. from gltf-transform) now load. Textures are transcoded to whatever the GPU supports, and the Info box shows each texture's format, e.g. `KTX2 ETC1S → BC7` (#2).
+- New example model, `models/crate_ktx2.glb`, with an ETC1S base colour and a UASTC normal map.
+
+Fixes
+- The file-change stream test was still flaky after 0.2.0: it dropped stream reads that timed out, losing the event it was waiting for. It now keeps one read pending.
+
 ## 0.2.0
 
 Features

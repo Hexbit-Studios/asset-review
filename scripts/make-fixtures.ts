@@ -4,6 +4,7 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { Pixels, hex } from './lib/png.ts';
 import { writeAseprite } from './lib/aseWriter.ts';
+import { ktx2CrateGlb } from './lib/ktx2Crate.ts';
 import { findBlender } from '../server/blender.ts';
 
 const out = path.resolve(process.argv[2] ?? 'examples');
@@ -205,6 +206,10 @@ fs.mkdirSync(path.join(out, 'models'), { recursive: true });
   fs.writeFileSync(path.join(out, 'stacks/crate.png'), sheet.png());
   fs.writeFileSync(path.join(out, 'stacks/crate.json'), JSON.stringify({ stack: { slices: N } }, null, 2));
 }
+
+// ---------------------------------------------------------------- glTF: crate with KTX2 (Basis Universal) textures
+
+fs.writeFileSync(path.join(out, 'models/crate_ktx2.glb'), await ktx2CrateGlb());
 
 // ---------------------------------------------------------------- Blender: animated turret, skinned android, shape-keyed slime (.glb + .blend)
 

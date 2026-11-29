@@ -39,7 +39,7 @@ Each note is its own file, so concurrent notes rarely conflict. Screenshots are 
 
 | Kind | Files | Notes |
 |---|---|---|
-| Models | `.glb` `.gltf` `.fbx` `.obj` (+`.mtl`) `.vox` `.blend` | `.blend` is converted to glb with your local Blender (modifiers applied) and cached in `.review/cache`. Set `BLENDER_PATH` if Blender isn't found. FBX in centimetres is scaled down automatically. |
+| Models | `.glb` `.gltf` `.fbx` `.obj` (+`.mtl`) `.vox` `.blend` | `.blend` is converted to glb with your local Blender (modifiers applied) and cached in `.review/cache`. Set `BLENDER_PATH` if Blender isn't found. FBX in centimetres is scaled down automatically. glTF compression is supported: Draco and meshopt geometry, and KTX2 / Basis Universal textures (`KHR_texture_basisu`, as written by gltf-transform), whose format the Info box shows, e.g. `KTX2 ETC1S → BC7`. |
 | Aseprite | `.aseprite` `.ase` | Read natively. Tags become animations (forward / reverse / ping-pong), per-frame durations are kept, and layers (including groups) can be switched on and off. Blend modes map to canvas modes. |
 | Sheets | `.png` + same-name `.json` | Aseprite `--data` export (hash or array), TexturePacker / PixiJS JSON (trimmed and rotated frames). |
 | Strips / grids | any image | Set the layout to **grid** (columns, rows, frame count, fps) in the inspector. Strips of square frames are detected and flagged for you. |
@@ -158,7 +158,7 @@ pnpm dev          # review ./examples with the Vite dev server (hot reload of th
 pnpm build        # UI → dist/client, CLI + server → dist/node
 pnpm start        # run the built production server on ./examples
 pnpm test && pnpm typecheck
-pnpm fixtures     # regenerate examples/ (needs Blender for the models)
+pnpm fixtures     # regenerate examples/ (needs Blender for the Blender-made models)
 ```
 
 `node bin/asset-review.ts <dir> --dev` runs the CLI from source against any folder (Node 22.18+ runs the TypeScript directly).

@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import type { SpriteAsset } from '../formats/sprite.ts';
 import { ClipPlayback, FramePlayback, NullPlayback, SpinPlayback, type Playback } from './playback.ts';
 import { objectTexelDensity } from './texelDensity.ts';
+import { describeTextureFormat } from './textureFormats.ts';
 import { collectMorphs, morphGroupsByClip, type MorphGroup } from './morphs.ts';
 
 export type DisplayMode = 'shaded' | 'albedo' | 'wireframe' | 'checker' | 'normals';
@@ -200,7 +201,8 @@ export class ModelContent implements Content {
         for (const [k, v] of Object.entries(m)) {
           if (v instanceof THREE.Texture && v.image) {
             const img = v.image as { width: number; height: number };
-            textures.set(v.uuid, `${k} ${img.width}×${img.height}`);
+            const format = describeTextureFormat(v);
+            textures.set(v.uuid, `${k} ${img.width}×${img.height}${format ? ` · ${format}` : ''}`);
           }
         }
       }

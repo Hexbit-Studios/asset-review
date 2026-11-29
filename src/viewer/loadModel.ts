@@ -1,12 +1,14 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js';
+import { KTX2Loader } from 'three/examples/jsm/loaders/KTX2Loader.js';
 import { FBXLoader } from 'three/examples/jsm/loaders/FBXLoader.js';
 import { OBJLoader } from 'three/examples/jsm/loaders/OBJLoader.js';
 import { MTLLoader } from 'three/examples/jsm/loaders/MTLLoader.js';
 import { VOXLoader } from 'three/examples/jsm/loaders/VOXLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { fileUrl } from '../api.ts';
+import { ktx2SourceFormat } from './textureFormats.ts';
 
 export interface LoadedModel {
   object: THREE.Object3D;
@@ -15,12 +17,42 @@ export interface LoadedModel {
 }
 
 let draco: DRACOLoader | null = null;
+let ktx2: KTX2Loader | null = null;
+let ktx2Renderer: THREE.WebGLRenderer | null = null;
+
+/**
+ * KTX2 / Basis Universal textures (KHR_texture_basisu) are transcoded to a format the GPU
+ * supports, so the loader needs the renderer. The viewer calls this once it has one.
+ */
+export function setTextureRenderer(renderer: THREE.WebGLRenderer) {
+  ktx2Renderer = renderer;
+  ktx2?.detectSupport(renderer);
+}
+
+/** KTX2Loader that also records what each file stored (ETC1S / UASTC) for the Info box. */
+class TaggingKTX2Loader extends KTX2Loader {
+  // Overrides the loader's internal entry point (every load and parse goes through it).
+  async _createTexture(buffer: ArrayBuffer, config?: object): Promise<THREE.CompressedTexture> {
+    // Read the header first: the buffer is transferred to the transcoder worker.
+    const source = ktx2SourceFormat(new Uint8Array(buffer));
+    const base = KTX2Loader.prototype as unknown as { _createTexture: (b: ArrayBuffer, c?: object) => Promise<THREE.CompressedTexture> };
+    const texture = await base._createTexture.call(this, buffer, config);
+    if (source) texture.userData.ktx2Source = source;
+    return texture;
+  }
+}
+
 function gltfLoader() {
   const loader = new GLTFLoader();
-  // DRACOLoader locates its decoder via import.meta.url, which Vite bundles into the build.
+  // DRACOLoader and KTX2Loader locate their decoders via import.meta.url, which Vite bundles
+  // into the build.
   draco ??= new DRACOLoader();
   loader.setDRACOLoader(draco);
   loader.setMeshoptDecoder(MeshoptDecoder);
+  if (ktx2Renderer) {
+    ktx2 ??= new TaggingKTX2Loader().detectSupport(ktx2Renderer);
+    loader.setKTX2Loader(ktx2);
+  }
   return loader;
 }
 

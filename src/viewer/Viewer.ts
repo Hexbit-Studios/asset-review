@@ -9,6 +9,7 @@ import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPa
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { ModelContent, SpriteContent, StackContent, type Content, type DisplayMode } from './content.ts';
 import { GroundGrid } from './grid.ts';
+import { setTextureRenderer } from './loadModel.ts';
 import { applyMorphState, morphState, type MorphState } from './morphs.ts';
 import { BUILTIN_PRESETS, BUILTIN_RIGS, buildRig, isBuiltin, type Lighting } from './lighting.ts';
 import type { BloomSettings, LightRig } from '../../shared/types.ts';
@@ -167,6 +168,7 @@ export class Viewer {
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
     this.renderer.domElement.className = 'viewport-canvas';
+    setTextureRenderer(this.renderer);
     container.appendChild(this.renderer.domElement);
 
     // Post chain for bloom. HDR + MSAA target so emissive values above 1 survive to the bloom
