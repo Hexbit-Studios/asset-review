@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+Features
+- **`unitsPerMetre` in review.config.json** for projects not authored in metres (32 for a Quake-style game, 100 for centimetres). Models are scaled to metres on load, so size, texel density, the grid and the 1.75 m human read correctly, and the Info box adds the size in the project's own units. Not applied to `.vox`; when set, FBX is no longer guessed to be in centimetres.
+
 ## 0.3.0
 
 Features

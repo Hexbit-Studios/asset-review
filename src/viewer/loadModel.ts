@@ -59,7 +59,32 @@ function gltfLoader() {
 /** Voxel size in metres for .vox files (MagicaVoxel has no unit). */
 export const VOX_SCALE = 1 / 16;
 
-export async function loadModel(path: string, ext: string, version: number): Promise<LoadedModel> {
+/**
+ * The scale that turns a model's units into metres, from `unitsPerMetre` in the config, or null
+ * to leave it alone (no setting, a nonsense one, or a .vox, whose voxels have their own size).
+ */
+export function projectUnitScale(ext: string, unitsPerMetre: number | undefined): number | null {
+  if (ext === 'vox' || !unitsPerMetre || !Number.isFinite(unitsPerMetre) || unitsPerMetre <= 0 || unitsPerMetre === 1) return null;
+  return 1 / unitsPerMetre;
+}
+
+/**
+ * Loads a model. With `unitsPerMetre` (review.config.json) it is wrapped in a group scaled to
+ * metres; the wrapper keeps the model's own root free for its animations.
+ */
+export async function loadModel(path: string, ext: string, version: number, unitsPerMetre?: number): Promise<LoadedModel> {
+  const scale = projectUnitScale(ext, unitsPerMetre);
+  const m = await loadModelFile(path, ext, version, scale !== null);
+  if (scale === null) return m;
+  const wrapper = new THREE.Group();
+  wrapper.name = 'unitsPerMetre';
+  wrapper.scale.setScalar(scale);
+  wrapper.add(m.object);
+  m.notes.push(`Scaled ×1/${unitsPerMetre} to metres (unitsPerMetre in review.config.json)`);
+  return { ...m, object: wrapper };
+}
+
+async function loadModelFile(path: string, ext: string, version: number, projectScaled: boolean): Promise<LoadedModel> {
   const url = fileUrl(path, version);
   const notes: string[] = [];
   switch (ext) {
@@ -75,10 +100,10 @@ export async function loadModel(path: string, ext: string, version: number): Pro
     }
     case 'fbx': {
       const obj = await new FBXLoader().loadAsync(url);
-      // FBX is usually authored in centimetres.
+      // FBX is usually authored in centimetres (unless the project says what its units are).
       const box = new THREE.Box3().setFromObject(obj);
       const size = box.getSize(new THREE.Vector3()).length();
-      if (size > 50) {
+      if (size > 50 && !projectScaled) {
         obj.scale.multiplyScalar(0.01);
         notes.push('FBX looked like centimetres; scaled ×0.01');
       }

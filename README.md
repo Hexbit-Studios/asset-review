@@ -135,11 +135,14 @@ Optional `review.config.json` in the root:
   "author": "your-name",
   "texelDensity": 64,
   "pixelsPerUnit": 32,
+  "unitsPerMetre": 32,
   "ignore": ["reference", "exports/old"],
   "lighting": { "night": { "...": "written by Save to project" } },
   "bloom": { "strength": 0.35, "threshold": 1, "radius": 0.2 }
 }
 ```
+
+`unitsPerMetre` is for projects whose models aren't in metres (32 for a Quake-style game where the player is 56 units tall, 100 for centimetres). Models are scaled down to metres on load, so size, texel density (`texelDensity` is in px/m), the grid and the 1.75 m human all read correctly, and the Info box also gives the size in your own units. `.vox` files keep their voxel size, and FBX is no longer guessed to be in centimetres. Notes written before you set or change it restore a camera at the old scale.
 
 ## Agent / CLI loop
 

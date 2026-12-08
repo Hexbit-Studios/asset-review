@@ -119,6 +119,7 @@ export function App() {
   const entry = useMemo(() => assets.find((a) => a.path === selected) ?? null, [assets, selected]);
   const currentSettings = selected ? assetSettings[selected] : undefined;
   const ppu = info?.config.pixelsPerUnit ?? 32;
+  const unitsPerMetre = info?.config.unitsPerMetre;
 
   const flash = useCallback((msg: string) => {
     toast(msg);
@@ -266,7 +267,7 @@ export function App() {
     setLoading(true);
     setError(null);
     const vis = new Map(Object.entries(layerVis[entry.path] ?? {}).map(([k, v]) => [Number(k), v]));
-    loadContent(entry, assetSettings[entry.path], viewer.settings, ppu, version, vis.size ? vis : undefined)
+    loadContent(entry, assetSettings[entry.path], viewer.settings, ppu, version, vis.size ? vis : undefined, unitsPerMetre)
       .then((res) => {
         if (token !== loadToken.current) {
           res.content.dispose();
@@ -303,7 +304,7 @@ export function App() {
       })
       .finally(() => token === loadToken.current && setLoading(false));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [entry?.path, entry?.mtime, entry?.sidecar, version, layoutKey, visKey, ppu, selected, assets.length > 0]);
+  }, [entry?.path, entry?.mtime, entry?.sidecar, version, layoutKey, visKey, ppu, unitsPerMetre, selected, assets.length > 0]);
 
   const setViewer = useCallback((patch: Partial<ViewerSettings>) => viewerRef.current?.set(patch), []);
 
