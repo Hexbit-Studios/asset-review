@@ -90,8 +90,12 @@ export class ModelContent implements Content {
   readonly morphs: MorphGroup[];
   readonly morphsByClip: Map<string, Set<string>>;
 
-  constructor(object: THREE.Object3D, clips: THREE.AnimationClip[]) {
+  /** The project's units per metre when the model was scaled to metres (review.config.json). */
+  readonly unitsPerMetre: number | undefined;
+
+  constructor(object: THREE.Object3D, clips: THREE.AnimationClip[], unitsPerMetre?: number) {
     this.root = object;
+    this.unitsPerMetre = unitsPerMetre;
     this.root.traverse((o) => {
       const m = o as THREE.Mesh;
       if (m.isMesh) {
@@ -212,11 +216,18 @@ export class ModelContent implements Content {
     const td = objectTexelDensity(this.root);
     const out: Stat[] = [
       { label: 'Size (m)', value: `${size.x.toFixed(2)} × ${size.y.toFixed(2)} × ${size.z.toFixed(2)}` },
+    ];
+    const u = this.unitsPerMetre;
+    if (u) {
+      const own = (v: number) => String(Math.round(v * u * 100) / 100);
+      out.push({ label: `Size (units, ${u}/m)`, value: `${own(size.x)} × ${own(size.y)} × ${own(size.z)}` });
+    }
+    out.push(
       { label: 'Triangles', value: Math.round(tris).toLocaleString() },
       { label: 'Vertices', value: verts.toLocaleString() },
       { label: 'Meshes', value: String(meshes) },
       { label: 'Materials', value: String(materials.size) },
-    ];
+    );
     if (bones) out.push({ label: 'Bones', value: String(bones) });
     if (this.morphs.length) {
       const n = this.morphs.reduce((sum, g) => sum + g.targets.length, 0);

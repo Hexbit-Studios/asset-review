@@ -112,6 +112,12 @@ export interface ReviewConfig {
   texelDensity?: number;
   /** World units per sprite pixel when sprites are shown alongside meshes. */
   pixelsPerUnit?: number;
+  /**
+   * How many of the models' own units make a metre, for projects not authored in metres
+   * (e.g. 32 for Quake-style maps, 100 for centimetres). Models are scaled by 1 / unitsPerMetre
+   * so sizes, texel density, the grid and the human read in metres. Not applied to .vox.
+   */
+  unitsPerMetre?: number;
   defaultBackground?: string;
   /** Project lighting presets (studio / day / night / flat), overriding the built-in rigs. */
   lighting?: Partial<Record<string, LightRig>>;

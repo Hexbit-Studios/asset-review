@@ -1,7 +1,7 @@
 import type { AssetEntry, AssetSettings } from '../shared/types.ts';
 import { fileUrl } from './api.ts';
 import { loadAsepriteSprite, loadImageSprite, type SpriteAsset } from './formats/sprite.ts';
-import { loadModel } from './viewer/loadModel.ts';
+import { loadModel, projectUnitScale } from './viewer/loadModel.ts';
 import { ModelContent, SpriteContent, StackContent, type Content } from './viewer/content.ts';
 import type { ViewerSettings } from './viewer/Viewer.ts';
 
@@ -18,10 +18,12 @@ export async function loadContent(
   ppu: number,
   version: number,
   layerVisibility?: Map<number, boolean>,
+  unitsPerMetre?: number,
 ): Promise<LoadResult> {
   if (entry.kind === 'model') {
-    const m = await loadModel(entry.path, entry.ext, version);
-    return { content: new ModelContent(m.object, m.clips), notes: m.notes };
+    const m = await loadModel(entry.path, entry.ext, version, unitsPerMetre);
+    const scale = projectUnitScale(entry.ext, unitsPerMetre);
+    return { content: new ModelContent(m.object, m.clips, scale === null ? undefined : 1 / scale), notes: m.notes };
   }
 
   let sprite: SpriteAsset;
