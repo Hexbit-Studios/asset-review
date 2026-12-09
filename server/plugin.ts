@@ -2,17 +2,26 @@
 // working on the tool itself. The published package uses server/serve.ts instead.
 
 import type { Plugin, ViteDevServer } from 'vite';
-import { createReviewApp } from './app.ts';
+import { createReviewApp, type ReviewApp } from './app.ts';
 
 export function reviewPlugin(rootDir: string): Plugin {
+  let app: ReviewApp | undefined;
   return {
     name: 'asset-review',
     configureServer(server: ViteDevServer) {
-      const app = createReviewApp(rootDir);
+      const current = createReviewApp(rootDir);
+      app = current;
       server.middlewares.use((req, res, next) => {
-        app.handle(req, res).then((handled) => (handled ? undefined : next()), next);
+        current.handle(req, res).then((handled) => (handled ? undefined : next()), next);
       });
-      server.httpServer?.on('close', () => void app.close());
+    },
+    // Runs on a restart (vite.config.ts edited: Vite reloads the config, so the new server gets
+    // a new plugin instance) and on server.close(). Not when only the HTTP server is closed, so
+    // the CLI can drop connections and exit without waiting for the file watcher to close.
+    async closeServer() {
+      const closing = app;
+      app = undefined;
+      await closing?.close();
     },
   };
 }

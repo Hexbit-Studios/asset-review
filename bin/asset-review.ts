@@ -9,12 +9,15 @@
 
 import path from 'node:path';
 import fs from 'node:fs';
+import http from 'node:http';
 import { fileURLToPath } from 'node:url';
 import { ReviewStore } from '../server/store.ts';
 import type { Note, NoteStatus } from '../shared/types.ts';
 import { describeStroke } from '../shared/strokes.ts';
 import { parseDurations, parseTagArg } from '../shared/sheetBuilder.ts';
 import { SheetError } from '../server/store.ts';
+import { closeHttpServer, exitOnSignals } from '../server/shutdown.ts';
+import { stopBlenderJobs } from '../server/blender.ts';
 
 const STATUSES: NoteStatus[] = ['open', 'addressed', 'resolved', 'wontfix'];
 
@@ -100,14 +103,28 @@ async function serve(dir: string, flags: Parsed['flags']) {
     if (!flags.dev) console.log('No UI build found; starting the Vite dev server (run `pnpm build` for the production server).');
     process.env.ASSET_REVIEW_ROOT = root;
     const { createServer } = await import('vite');
+    const sigtermBefore = new Set(process.listeners('SIGTERM'));
     const server = await createServer({
       root: pkgRoot,
       configFile: path.join(pkgRoot, 'vite.config.ts'),
       server: { port, strictPort: false, open: !flags['no-open'], host: flags.host ? true : undefined },
     });
+    // Vite adds its own SIGTERM handler, which runs server.close(). That waits for the review
+    // plugin's file watcher to close (see server/shutdown.ts), so handle SIGTERM here instead.
+    for (const l of process.listeners('SIGTERM')) if (!sigtermBefore.has(l)) process.off('SIGTERM', l);
     await server.listen();
     console.log(`\n  asset-review (dev)  →  ${root}\n`);
     server.printUrls();
+    exitOnSignals({
+      async stop() {
+        stopBlenderJobs();
+        const httpServer = server.httpServer;
+        await Promise.all([
+          server.ws.close(),
+          httpServer instanceof http.Server ? closeHttpServer(httpServer) : undefined,
+        ]);
+      },
+    });
     return;
   }
 
@@ -120,9 +137,12 @@ async function serve(dir: string, flags: Parsed['flags']) {
     open: !flags['no-open'],
   });
   console.log(`\n  asset-review ${version()}  →  ${root}\n\n  ➜  ${server.url}\n`);
-  const stop = () => void server.close().then(() => process.exit(0));
-  process.on('SIGINT', stop);
-  process.on('SIGTERM', stop);
+  exitOnSignals({
+    async stop() {
+      stopBlenderJobs();
+      await server.closeHttp();
+    },
+  });
 }
 
 /** Prepare a project: ignore the conversion cache, add a starter config. Safe to run twice. */

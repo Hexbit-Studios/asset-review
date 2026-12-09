@@ -39,6 +39,12 @@ export interface ReviewApp {
   store: ReviewStore;
   /** Handles the request if it's one of ours. Resolves false when it isn't (caller continues). */
   handle(req: IncomingMessage, res: ServerResponse): Promise<boolean>;
+  /** End the live-update streams and refuse new ones. Quick; the file watcher keeps running. */
+  closeEvents(): void;
+  /**
+   * closeEvents(), then stop the file watcher. On macOS closing the watcher blocks the event loop
+   * (up to seconds per watched folder), so a process that is about to exit shouldn't wait for it.
+   */
   close(): Promise<void>;
 }
 
@@ -76,6 +82,9 @@ export function createReviewApp(rootDir: string): ReviewApp {
         return true;
       }
     },
+    closeEvents() {
+      events.close();
+    },
     async close() {
       events.close();
       await watcher.close();
@@ -88,9 +97,16 @@ export function createReviewApp(rootDir: string): ReviewApp {
 /** Server-sent events: a long-lived GET the browser keeps open with EventSource. */
 class EventHub {
   private clients = new Set<ServerResponse>();
+  private closed = false;
   private heartbeat = setInterval(() => this.clients.forEach((c) => c.write(': ping\n\n')), 25_000);
 
   add(req: IncomingMessage, res: ServerResponse) {
+    // Shutting down: EventSource reconnects as soon as its stream ends, and an accepted
+    // reconnect would hold the server open.
+    if (this.closed) {
+      res.writeHead(503).end();
+      return;
+    }
     res.writeHead(200, {
       'Content-Type': 'text/event-stream',
       'Cache-Control': 'no-store',
@@ -107,6 +123,7 @@ class EventHub {
   }
 
   close() {
+    this.closed = true;
     clearInterval(this.heartbeat);
     this.clients.forEach((c) => c.end());
     this.clients.clear();

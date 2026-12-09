@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.2
+
+Fixes
+- **Ctrl-C and SIGTERM stop the server right away.** `asset-review` could refuse to quit, and a second Ctrl-C did nothing. It waited for every open request to finish, including a Blender conversion or upload still in progress. On macOS, it also waited for the file watcher to close, which blocks Node for seconds per watched folder when the system's file-events service is busy, and no signal can be handled meanwhile. Stopping now closes the port and every open connection (including the live-update stream a viewer tab keeps open), stops any running Blender conversion, prints `asset-review: stopping…` and exits with code 0 without waiting for the watcher, which exits with the process anyway. If stopping ever takes more than 2 seconds it exits anyway (code 1), and a second Ctrl-C exits at once (code 130). Only this process is affected: other `asset-review` instances keep running.
+- `--dev` handles Ctrl-C and SIGTERM the same way. Ctrl-C used to kill it without cleanup, and SIGTERM took as long as the production server.
+
 ## 0.3.1
 
 Features

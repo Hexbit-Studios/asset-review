@@ -3,7 +3,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
-import { spawn, spawnSync } from 'node:child_process';
+import { spawn, spawnSync, type ChildProcess } from 'node:child_process';
 
 const CANDIDATES = [
   '/Applications/Blender.app/Contents/MacOS/Blender',
@@ -39,6 +39,12 @@ bpy.ops.export_scene.gltf(
 `;
 
 const inflight = new Map<string, Promise<string>>();
+const running = new Set<ChildProcess>();
+
+/** Stop running conversions on shutdown. Signals only the Blender processes started here. */
+export function stopBlenderJobs() {
+  for (const proc of running) proc.kill();
+}
 
 /** Returns the absolute path of a cached .glb for the given .blend, converting if needed. */
 export function blendToGlb(blendAbs: string, cacheDir: string): Promise<string> {
@@ -55,11 +61,13 @@ export function blendToGlb(blendAbs: string, cacheDir: string): Promise<string> 
     const proc = spawn(blender, ['--background', blendAbs, '--python-expr', EXPORT_SCRIPT, '--', out], {
       stdio: ['ignore', 'pipe', 'pipe'],
     });
+    running.add(proc);
     let log = '';
     proc.stdout.on('data', (d) => (log += d));
     proc.stderr.on('data', (d) => (log += d));
     proc.on('error', reject);
     proc.on('close', (code) => {
+      running.delete(proc);
       inflight.delete(out);
       if (code === 0 && fs.existsSync(out)) resolve(out);
       else reject(new Error(`Blender export failed (exit ${code}):\n${log.slice(-2000)}`));
