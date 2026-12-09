@@ -9,7 +9,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { watch, type FSWatcher } from 'chokidar';
-import { ReviewStore, SheetError, decodeDataUrl, kindForExt } from './store.ts';
+import { DEFAULT_IGNORES, ReviewStore, SheetError, decodeDataUrl, kindForExt } from './store.ts';
+import { ConfigError, sanitizeConfigPatch } from './configPatch.ts';
 import { blendToGlb, findBlender } from './blender.ts';
 import type { ServerInfo } from '../shared/types.ts';
 import { sanitizeStrokes } from '../shared/strokes.ts';
@@ -183,23 +184,21 @@ async function handleApi(req: IncomingMessage, res: ServerResponse, url: URL, st
       config: store.config,
       blender: !!findBlender(),
       author: store.defaultAuthor(),
+      authorFromEnv: !!process.env.REVIEW_AUTHOR,
+      configFile: store.relative(store.configPath()),
+      defaultIgnores: DEFAULT_IGNORES,
     };
     return send(res, 200, info);
   }
 
   if (route === '/config' && method === 'PATCH') {
     const body = await readJson(req);
-    // Only keys the viewer owns; everything else in the file is left alone.
-    const patch: Record<string, unknown> = {};
-    if (body.lighting && typeof body.lighting === 'object') patch.lighting = body.lighting;
-    if (body.bloom === null) patch.bloom = null;
-    else if (body.bloom && typeof body.bloom === 'object') {
-      const bloom: Record<string, number> = {};
-      for (const k of ['strength', 'threshold', 'radius'])
-        if (typeof body.bloom[k] === 'number' && Number.isFinite(body.bloom[k])) bloom[k] = body.bloom[k];
-      if (Object.keys(bloom).length) patch.bloom = bloom;
+    try {
+      return send(res, 200, store.updateConfig(sanitizeConfigPatch(body)));
+    } catch (err) {
+      if (err instanceof ConfigError) return send(res, 400, { error: err.message });
+      throw err;
     }
-    return send(res, 200, store.updateConfig(patch));
   }
 
   if (route === '/assets' && method === 'GET') {

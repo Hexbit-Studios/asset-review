@@ -125,6 +125,15 @@ export interface ReviewConfig {
   bloom?: Partial<BloomSettings>;
 }
 
+/**
+ * A change to review.config.json (PATCH /api/config): only the given keys are written, null
+ * removes a key, and a lighting preset set to null is removed from `lighting`.
+ */
+export type ConfigPatch = { [K in Exclude<keyof ReviewConfig, 'lighting' | 'bloom'>]?: ReviewConfig[K] | null } & {
+  lighting?: Record<string, LightRig | null>;
+  bloom?: Partial<BloomSettings> | null;
+};
+
 /** HDR bloom: only pixels brighter than `threshold` glow. */
 export interface BloomSettings {
   strength: number;
@@ -157,4 +166,10 @@ export interface ServerInfo {
   config: ReviewConfig;
   blender: boolean;
   author: string;
+  /** REVIEW_AUTHOR is set, so it wins over the config's author. */
+  authorFromEnv: boolean;
+  /** Root-relative path of the config file in use (or the one a save would create). */
+  configFile: string;
+  /** Folder names that are never scanned, on top of the config's `ignore`. */
+  defaultIgnores: string[];
 }
