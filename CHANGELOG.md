@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.3.3
 
 Fixes
 - **Vertices are counted once when a mesh's primitives share them.** A glTF mesh with several materials comes in as one three.js mesh per primitive, and when the primitives draw from one vertex buffer (as a character creator writes a character: one mesh, a primitive per part), that buffer was counted once for each primitive. A character with 4,375 vertices and 12 materials showed 52,500.
