@@ -59,14 +59,32 @@ export function textureSizeOf(material: THREE.Material | THREE.Material[]): [num
   return null;
 }
 
+/** The name three.js's GLTFLoader makes up for a mesh the file left unnamed: mesh_0, and mesh_0_1… for its other primitives. */
+const MADE_UP = /^mesh_\d+(_\d+)*$/;
+
+/**
+ * What to call a mesh in the Info box: its own name, or its material's when the name is one the loader made up
+ * (an unnamed glTF mesh with a primitive per material comes in as mesh_0, mesh_0_1…, and the materials say
+ * which part each is). Names that would repeat get a number.
+ */
+export function meshLabels(meshes: THREE.Mesh[]): string[] {
+  const seen = new Map<string, number>();
+  return meshes.map((mesh) => {
+    const own = mesh.name || mesh.parent?.name || 'mesh';
+    const material = (Array.isArray(mesh.material) ? mesh.material : [mesh.material]).map((m) => m?.name).filter(Boolean).join(', ');
+    const name = MADE_UP.test(own) && material ? material : own;
+    const n = (seen.get(name) ?? 0) + 1;
+    seen.set(name, n);
+    return n === 1 ? name : `${name} (${n})`;
+  });
+}
+
 /** Combined density for a whole object (area weighted across meshes that have textures). */
 export function objectTexelDensity(root: THREE.Object3D) {
-  const perMesh: { name: string; result: DensityResult }[] = [];
-  root.traverse((o) => {
-    const mesh = o as THREE.Mesh;
-    if (!mesh.isMesh) return;
-    perMesh.push({ name: mesh.name || mesh.parent?.name || 'mesh', result: meshTexelDensity(mesh, textureSizeOf(mesh.material)) });
-  });
+  const meshes: THREE.Mesh[] = [];
+  root.traverse((o) => ((o as THREE.Mesh).isMesh ? meshes.push(o as THREE.Mesh) : null));
+  const names = meshLabels(meshes);
+  const perMesh = meshes.map((mesh, i) => ({ name: names[i], result: meshTexelDensity(mesh, textureSizeOf(mesh.material)) }));
   let texels = 0;
   let area = 0;
   for (const { result } of perMesh) {

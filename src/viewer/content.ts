@@ -195,10 +195,17 @@ export class ModelContent implements Content {
       bones = 0;
     const materials = new Set<THREE.Material>();
     const textures = new Map<string, string>();
+    // A glTF mesh with several materials is one three.js mesh per primitive, and its primitives may share one
+    // vertex buffer (one accessor, one attribute): count that once, as the file stores it.
+    const counted = new Set<THREE.BufferAttribute | THREE.InterleavedBufferAttribute>();
     for (const [mesh, mat] of this.originals) {
       meshes++;
       const g = mesh.geometry as THREE.BufferGeometry;
-      verts += g.getAttribute('position').count;
+      const position = g.getAttribute('position');
+      if (!counted.has(position)) {
+        counted.add(position);
+        verts += position.count;
+      }
       tris += (g.index ? g.index.count : g.getAttribute('position').count) / 3;
       for (const m of Array.isArray(mat) ? mat : [mat]) {
         materials.add(m);

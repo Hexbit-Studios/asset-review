@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+Fixes
+- **Vertices are counted once when a mesh's primitives share them.** A glTF mesh with several materials comes in as one three.js mesh per primitive, and when the primitives draw from one vertex buffer (as a character creator writes a character: one mesh, a primitive per part), that buffer was counted once for each primitive. A character with 4,375 vertices and 12 materials showed 52,500.
+- **Texel density rows of an unnamed mesh are named after their materials.** Such a mesh's primitives came in as `mesh_0`, `mesh_0_1`, … and are now listed as `mail_surcoat`, `longsword`, …, which says which part each is. Meshes with names of their own keep them, and names that repeat are numbered. A note written about one of the old `mesh_0_…` rows keeps its text, but the renamed row's badge no longer links to it.
+
 ## 0.3.2
 
 Fixes
