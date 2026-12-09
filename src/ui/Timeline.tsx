@@ -1,13 +1,14 @@
 import type { ReactNode, RefObject } from 'react';
-import { Pause, Play, SkipBack, SkipForward, StepBack, StepForward } from 'lucide-react';
+import { Anchor, Blend, Pause, Play, Repeat, SkipBack, SkipForward, StepBack, StepForward } from 'lucide-react';
 import type { PlaybackState } from '../viewer/playback.ts';
 import type { Viewer } from '../viewer/Viewer.ts';
 import { Button } from '@/components/ui/button';
 import { Slider } from '@/components/ui/slider';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
+import { Toggle } from '@/components/ui/toggle';
 import { cn } from '@/lib/utils';
-import { AppSelect } from './controls.tsx';
+import { AppSelect, Hint } from './controls.tsx';
 
 const SPEEDS = [0.1, 0.25, 0.5, 1, 1.5, 2];
 const FADES = [0.1, 0.25, 0.5, 1, 2];
@@ -26,7 +27,9 @@ export function Timeline({ playback: st, viewer }: { playback: PlaybackState | n
       ? `${(st.frameInClip ?? 0) + 1} / ${st.frameCount}  (#${st.frame})`
       : st.unit === 'degrees'
         ? `${st.time.toFixed(0)}°`
-        : `f${Math.round(st.time * (st.fps ?? 30))} / ${Math.round(st.duration * (st.fps ?? 30))} · ${st.time.toFixed(2)}s @${st.fps ?? 30}fps`;
+        : `f${Math.round(st.time * (st.fps ?? 30))} / ${Math.round(st.duration * (st.fps ?? 30))} @${st.fps ?? 30}fps`;
+  // The readout keeps to frames; the exact time is in its tooltip.
+  const exact = st.unit === 'seconds' ? `${st.time.toFixed(2)}s of ${st.duration.toFixed(2)}s` : undefined;
 
   return (
     <div className="flex min-h-11 flex-wrap items-center gap-2 border-t bg-card px-2 py-1.5">
@@ -44,13 +47,14 @@ export function Timeline({ playback: st, viewer }: { playback: PlaybackState | n
       {st.unit === 'seconds' && st.clips.length > 1 && (
         <div className="flex items-center gap-2">
           <AppSelect
-            title="Crossfade into another clip, to judge the transition"
+            title="Crossfade: blend into another clip to judge the transition"
             value={tr ? String(tr.to) : 'none'}
+            display={tr ? undefined : <Blend className="text-muted-foreground" />}
             onChange={(v) =>
               pb()?.setTransition?.(v === 'none' ? null : { to: Number(v), fade: tr?.fade ?? DEFAULT_FADE, sync: tr?.sync ?? false })
             }
             options={[
-              { value: 'none', label: 'blend…' },
+              { value: 'none', label: 'Crossfade…' },
               ...st.clips.flatMap((c, i) => (i === st.clip ? [] : [{ value: String(i), label: `→ ${c.name}` }])),
             ]}
           />
@@ -141,7 +145,9 @@ export function Timeline({ playback: st, viewer }: { playback: PlaybackState | n
         </div>
       )}
 
-      <span className="min-w-36 text-right font-mono text-xs text-muted-foreground tabular-nums">{label}</span>
+      <span className="min-w-[15ch] text-right font-mono text-xs whitespace-nowrap text-muted-foreground tabular-nums" title={exact}>
+        {label}
+      </span>
       <AppSelect
         title="Speed"
         value={String(st.speed)}
@@ -149,19 +155,18 @@ export function Timeline({ playback: st, viewer }: { playback: PlaybackState | n
         options={SPEEDS.map((s) => ({ value: String(s), label: `${s}×` }))}
       />
       {st.rootTravel !== undefined && (st.rootTravel > 0.05 || st.inPlace) && (
-        <CheckField
-          id="tl-inplace"
-          checked={!!st.inPlace}
-          onChange={(v) => pb()?.setInPlace?.(v)}
-          title={`Root moves ${st.rootTravel.toFixed(2)} m in this clip. Lock it to play on the spot (R).`}
-        >
-          in place
-        </CheckField>
+        <Hint label="In place" keys="R" detail={`The root moves ${st.rootTravel.toFixed(2)} m in this clip. Lock it to play on the spot.`} side="top">
+          <Toggle variant="outline" size="sm" className="size-7 min-w-7 px-0" pressed={!!st.inPlace} onPressedChange={(v) => pb()?.setInPlace?.(v)} aria-label="In place">
+            <Anchor />
+          </Toggle>
+        </Hint>
       )}
       {st.unit !== 'degrees' && (
-        <CheckField id="tl-loop" checked={st.loop} onChange={(v) => pb()?.setLoop(v)} title="Loop">
-          loop
-        </CheckField>
+        <Hint label="Loop" side="top">
+          <Toggle variant="outline" size="sm" className="size-7 min-w-7 px-0" pressed={st.loop} onPressedChange={(v) => pb()?.setLoop(v)} aria-label="Loop">
+            <Repeat />
+          </Toggle>
+        </Hint>
       )}
     </div>
   );

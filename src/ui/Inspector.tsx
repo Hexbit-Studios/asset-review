@@ -22,7 +22,8 @@ import { SheetDialog } from './SheetDialog.tsx';
 import { toast } from 'sonner';
 
 const STATUSES: [AssetStatus, string, string][] = [
-  ['unreviewed', 'Unreviewed', 'data-[state=on]:bg-muted data-[state=on]:text-foreground'],
+  // Unreviewed is the resting state: a neutral selection, not the magenta the outline toggles use.
+  ['unreviewed', 'Unreviewed', 'data-[state=on]:border-foreground/25 data-[state=on]:bg-muted data-[state=on]:text-foreground'],
   ['needs-work', 'Needs work · W', 'data-[state=on]:border-warning data-[state=on]:bg-warning/15 data-[state=on]:text-warning'],
   ['approved', 'Approved · A', 'data-[state=on]:border-success data-[state=on]:bg-success/15 data-[state=on]:text-success'],
 ];

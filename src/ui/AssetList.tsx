@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Box, ChevronRight, ChevronsDownUp, ChevronsUpDown, FileQuestion, Image, Layers, MessageSquare, Search } from 'lucide-react';
+import { Box, ChevronRight, ChevronsDownUp, ChevronsUpDown, CircleHelp, FileQuestion, Image, Layers, MessageSquare, Monitor, Moon, Search, Settings2, Sun } from 'lucide-react';
 import type { AssetEntry, AssetSettings, AssetStatus, Note } from '../../shared/types.ts';
 import { Input } from '@/components/ui/input';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
@@ -8,7 +8,8 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { cn } from '@/lib/utils';
-import { AppSelect } from './controls.tsx';
+import { AppSelect, Hint } from './controls.tsx';
+import type { ThemePref } from './theme.ts';
 
 export interface AssetFilter {
   text: string;
@@ -23,10 +24,23 @@ const KIND_ICON = {
   aseprite: <Layers className="size-3.5 text-warning" />,
 };
 
+// Unreviewed is the resting state, so it's a faint ring rather than a dot competing with the real statuses.
 const STATUS_DOT: Record<AssetStatus, string> = {
-  unreviewed: 'bg-muted-foreground/30',
+  unreviewed: 'border border-muted-foreground/35',
   'needs-work': 'bg-warning',
   approved: 'bg-success',
+};
+
+const STATUS_LABEL: Record<AssetStatus, string> = {
+  unreviewed: 'Unreviewed',
+  'needs-work': 'Needs work',
+  approved: 'Approved',
+};
+
+const THEME_ICON: Record<ThemePref, ReactNode> = {
+  system: <Monitor />,
+  light: <Sun />,
+  dark: <Moon />,
 };
 
 /** Folder of an asset path ('' for the root). */
@@ -85,6 +99,10 @@ export function AssetList(props: {
   searching: boolean;
   onCollapse: (dir: string, collapsed: boolean) => void;
   onCollapseAll: (dirs: string[]) => void;
+  theme: ThemePref;
+  onTheme: () => void;
+  onSettings: () => void;
+  onHelp: () => void;
 }) {
   const { assets, notes, settings, selected, filter, onFilter, collapsed, searching } = props;
   const listRef = useRef<HTMLDivElement>(null);
@@ -117,23 +135,25 @@ export function AssetList(props: {
   return (
     <nav className="flex h-full min-h-0 flex-col bg-card">
       <header className="flex flex-col gap-2 border-b p-3">
-        <div className="flex items-center gap-1">
+        <div className="-mr-1 flex items-center gap-0.5">
           <div className="min-w-0 flex-1 truncate font-semibold" title={props.root}>
             {props.title}
           </div>
-          {groupKeys.length > 1 && (
-            <Button
-              variant="ghost"
-              size="icon-xs"
-              className="text-muted-foreground"
-              disabled={searching}
-              onClick={() => props.onCollapseAll(anyOpen ? groupKeys : [])}
-              title={searching ? 'Folders stay open while filtering' : anyOpen ? 'Collapse all folders' : 'Expand all folders'}
-              aria-label={anyOpen ? 'Collapse all folders' : 'Expand all folders'}
-            >
-              {anyOpen ? <ChevronsDownUp /> : <ChevronsUpDown />}
+          <Hint label="Interface theme" keys="T" detail={`Now: ${props.theme === 'system' ? 'auto (follows your OS)' : props.theme}. Click to cycle auto → light → dark.`}>
+            <Button variant="ghost" size="icon-sm" className="text-muted-foreground" onClick={props.onTheme} aria-label="Interface theme">
+              {THEME_ICON[props.theme]}
             </Button>
-          )}
+          </Hint>
+          <Hint label="Project settings" detail="Name, author, scale and ignored folders (review.config.json).">
+            <Button variant="ghost" size="icon-sm" className="text-muted-foreground" onClick={props.onSettings} aria-label="Project settings">
+              <Settings2 />
+            </Button>
+          </Hint>
+          <Hint label="Shortcuts" keys="?">
+            <Button variant="ghost" size="icon-sm" className="text-muted-foreground" onClick={props.onHelp} aria-label="Shortcuts">
+              <CircleHelp />
+            </Button>
+          </Hint>
         </div>
         <div className="relative">
           <Search className="pointer-events-none absolute top-1/2 left-2 size-3.5 -translate-y-1/2 text-muted-foreground" />
@@ -164,7 +184,7 @@ export function AssetList(props: {
             onPressedChange={(v) => onFilter({ ...filter, onlyOpenNotes: v })}
             title="Only assets with open notes"
           >
-            <MessageSquare /> Open
+            <MessageSquare /> Open notes
           </Toggle>
           <AppSelect
             title="Review status"
@@ -200,7 +220,7 @@ export function AssetList(props: {
                 {KIND_ICON[a.kind]}
                 <span className="min-w-0 flex-1 truncate">{a.path.split('/').pop()}</span>
                 {open > 0 && <Badge className="h-4 min-w-4 px-1 text-[0.7rem]">{open}</Badge>}
-                <span className={cn('size-2 shrink-0 rounded-full', STATUS_DOT[status])} title={status} />
+                <span className={cn('size-2 shrink-0 rounded-full', STATUS_DOT[status])} title={STATUS_LABEL[status]} aria-label={STATUS_LABEL[status]} />
               </button>
             );
           });
@@ -257,8 +277,27 @@ export function AssetList(props: {
           </FolderGroup>
         )}
       </div>
-      <footer className="border-t px-3 py-1.5 text-xs text-muted-foreground">
-        {assets.length} / {props.total} assets
+      <footer className="flex items-center gap-1 border-t py-1 pr-1.5 pl-3 text-xs text-muted-foreground">
+        <span className="flex-1 tabular-nums">
+          {assets.length === props.total ? `${props.total} assets` : `${assets.length} of ${props.total} assets`}
+        </span>
+        {groupKeys.length > 1 && (
+          <Hint label={searching ? 'Folders stay open while filtering' : anyOpen ? 'Collapse all folders' : 'Expand all folders'} side="top">
+            {/* A span keeps the tooltip working while the button is disabled. */}
+            <span>
+              <Button
+                variant="ghost"
+                size="icon-xs"
+                className="text-muted-foreground"
+                disabled={searching}
+                onClick={() => props.onCollapseAll(anyOpen ? groupKeys : [])}
+                aria-label={anyOpen ? 'Collapse all folders' : 'Expand all folders'}
+              >
+                {anyOpen ? <ChevronsDownUp /> : <ChevronsUpDown />}
+              </Button>
+            </span>
+          </Hint>
+        )}
       </footer>
     </nav>
   );
