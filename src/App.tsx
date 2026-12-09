@@ -16,7 +16,8 @@ import { BUILTIN_BLOOM, DEFAULT_SETTINGS, Viewer, type Background, type Lighting
 import type { DisplayMode } from './viewer/content.ts';
 import type { PlaybackState } from './viewer/playback.ts';
 import { copyToClipboard, drawMarkers, toPng, withCaption } from './ui/capture.ts';
-import { AssetList, type AssetFilter } from './ui/AssetList.tsx';
+import { AssetList, folderOf, useCollapsedFolders, type AssetFilter } from './ui/AssetList.tsx';
+import { ConfigDialog } from './ui/ConfigDialog.tsx';
 import { Toolbar } from './ui/Toolbar.tsx';
 import { Timeline } from './ui/Timeline.tsx';
 import { NoteOverlay } from './ui/NoteOverlay.tsx';
@@ -102,6 +103,7 @@ export function App() {
     if (!focusedNote) setComparing(false);
   }, [focusedNote]);
   const [help, setHelp] = useState(false);
+  const [configOpen, setConfigOpen] = useState(false);
   const [lightbox, setLightbox] = useState<string | null>(null);
   const [dragging, setDragging] = useState(false);
   const [contentKind, setContentKind] = useState<string | null>(null);
@@ -311,17 +313,39 @@ export function App() {
   // ---------------------------------------------------------------- navigation
 
   const visibleAssets = useMemo(() => filterAssets(assets, notes, assetSettings, filter), [assets, notes, assetSettings, filter]);
+  const folders = useCollapsedFolders(info?.root);
+  // A text filter shows every match, so folders are all open while one is active.
+  const searching = filter.text.trim() !== '';
 
   const move = useCallback(
     (dir: number) => {
-      if (!visibleAssets.length) return;
-      const i = visibleAssets.findIndex((a) => a.path === selected);
-      const next = visibleAssets[(i + dir + visibleAssets.length) % visibleAssets.length];
-      setSelected(next.path);
-      setFocusedNote(null);
+      const n = visibleAssets.length;
+      if (!n) return;
+      // Skip assets inside collapsed folders.
+      const shown = (a: AssetEntry) => searching || !folders.collapsed.has(folderOf(a.path));
+      const start = visibleAssets.findIndex((a) => a.path === selected);
+      for (let step = 1; step <= n; step++) {
+        const next = visibleAssets[(((start < 0 && dir < 0 ? 0 : start) + dir * step) % n + n) % n];
+        if (!shown(next)) continue;
+        setSelected(next.path);
+        setFocusedNote(null);
+        return;
+      }
     },
-    [visibleAssets, selected],
+    [visibleAssets, selected, searching, folders.collapsed],
   );
+
+  // Selecting an asset from elsewhere (a note, the URL, a drop) opens its folder. Not on the first
+  // render, so a folder collapsed last session stays collapsed after a reload.
+  const lastSelected = useRef(selected);
+  useEffect(() => {
+    if (selected === lastSelected.current) return;
+    lastSelected.current = selected;
+    if (!selected) return;
+    const dir = assets.some((a) => a.path === selected) ? folderOf(selected) : null;
+    if (dir && folders.collapsed.has(dir)) folders.setFolder(dir, false);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selected]);
 
   const saveAssetSettings = useCallback(async (asset: string, patch: AssetSettings) => {
     setAssetSettings((all) => ({ ...all, [asset]: { ...all[asset], ...patch } }));
@@ -428,7 +452,7 @@ export function App() {
     const onKey = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement;
       if (t.closest('input, textarea, select, [contenteditable]')) return;
-      if (composer || lightbox || help) return;
+      if (composer || lightbox || help || configOpen) return;
       if (e.defaultPrevented) return; // a focused widget (slider, tabs, menu) already used the key
       if (e.metaKey || e.ctrlKey || e.altKey) return;
       const v = viewerRef.current;
@@ -479,7 +503,7 @@ export function App() {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [composer, lightbox, help, move, startNote, screenshot, setViewer, selected, saveAssetSettings, theme.cycle, focusedNote]);
+  }, [composer, lightbox, help, configOpen, move, startNote, screenshot, setViewer, selected, saveAssetSettings, theme.cycle, focusedNote]);
 
   // ---------------------------------------------------------------- drag & drop
 
@@ -562,6 +586,10 @@ export function App() {
             filter={filter}
             onFilter={setFilter}
             missing={missingAssets}
+            collapsed={folders.collapsed}
+            searching={searching}
+            onCollapse={folders.setFolder}
+            onCollapseAll={folders.setAll}
             onSelect={(p) => {
               setSelected(p);
               setFocusedNote(null);
@@ -588,6 +616,7 @@ export function App() {
               onNote={() => startNote()}
               onScreenshot={screenshot}
               onHelp={() => setHelp(true)}
+              onSettings={() => setConfigOpen(true)}
               theme={theme.pref}
               onTheme={theme.cycle}
             />
@@ -705,6 +734,19 @@ export function App() {
 
       {composer && <NoteComposer state={composer} onCancel={() => setComposer(null)} onSave={saveNote} onChange={setComposer} />}
       {help && <HelpOverlay onClose={() => setHelp(false)} />}
+      {configOpen && info && (
+        <ConfigDialog
+          info={info}
+          onClose={() => setConfigOpen(false)}
+          onSave={async (patch) => {
+            await api.updateConfig(patch);
+            // Re-read the info: the name, author and config file path can change too.
+            setInfo(await api.info());
+            if (patch.ignore !== undefined) await refreshAssets();
+            flash(`Saved project settings to ${info.configFile}`);
+          }}
+        />
+      )}
       {lightbox && <Lightbox src={lightbox} onClose={() => setLightbox(null)} />}
       <Toaster theme={theme.resolved} position="bottom-center" />
     </div>

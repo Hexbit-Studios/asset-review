@@ -14,6 +14,7 @@ import {
   SquareDashed,
   Lightbulb,
   Grip,
+  Settings2,
 } from 'lucide-react';
 import type { Background, ViewPreset, ViewerSettings } from '../viewer/Viewer.ts';
 import type { DisplayMode } from '../viewer/content.ts';
@@ -54,6 +55,7 @@ export function Toolbar(props: {
   onNote: () => void;
   onScreenshot: () => void;
   onHelp: () => void;
+  onSettings: () => void;
   theme: ThemePref;
   onTheme: () => void;
 }) {
@@ -203,6 +205,9 @@ export function Toolbar(props: {
         aria-label="Interface theme"
       >
         {THEME_ICON[props.theme]}
+      </Button>
+      <Button variant="ghost" size="icon-sm" onClick={props.onSettings} title="Project settings (review.config.json)" aria-label="Project settings">
+        <Settings2 />
       </Button>
       <Button variant="ghost" size="icon-sm" onClick={props.onHelp} title="Shortcuts (?)" aria-label="Shortcuts">
         <CircleHelp />

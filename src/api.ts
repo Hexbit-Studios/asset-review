@@ -1,5 +1,6 @@
-import type { AssetEntry, AssetSettings, BloomSettings, Note, NoteInfo, NoteMarker, NoteStatus, NoteStroke, NoteWithState, ServerInfo } from '../shared/types.ts';
+import type { AssetEntry, AssetSettings, ConfigPatch, Note, NoteInfo, NoteMarker, NoteStatus, NoteStroke, NoteWithState, ServerInfo } from '../shared/types.ts';
 import type { SheetSpec } from '../shared/sheetBuilder.ts';
+
 
 export function fileUrl(path: string, version?: number): string {
   const enc = path.split('/').map(encodeURIComponent).join('/');
@@ -14,7 +15,7 @@ async function json<T>(res: Response): Promise<T> {
 
 export const api = {
   info: () => fetch('/api/info').then((r) => json<ServerInfo>(r)),
-  updateConfig: (patch: { lighting?: Record<string, unknown>; bloom?: Partial<BloomSettings> | null }) =>
+  updateConfig: (patch: ConfigPatch) =>
     fetch('/api/config', { method: 'PATCH', body: JSON.stringify(patch) }).then((r) => json<ServerInfo['config']>(r)),
   assets: () =>
     fetch('/api/assets').then((r) => json<{ assets: AssetEntry[]; settings: Record<string, AssetSettings> }>(r)),

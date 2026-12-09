@@ -101,6 +101,7 @@ Like lighting, edits are kept in your browser (**edited**) until **Save to proje
 - **N**: new note. The viewport is captured the moment you press it, with a marker where your cursor was. Click the image to add more markers, or draw arrows, ellipses and freehand lines in a few colours (**⌘/Ctrl+Z** undoes), type, then press Enter. Drawings are burned into the note's screenshot, stored as vectors in the note (`asset-review notes` lists them with coordinates) and shown over the viewport on **Go to view**. Saving marks the asset *needs work*.
 - **P**: screenshot to `.review/shots/` and the clipboard.
 - **A / W**: mark the asset approved / needs work. **↑↓** or **J K** move between assets.
+- Folders in the asset list collapse: click a folder's name, or use the button next to the project name to collapse or expand them all. A collapsed folder shows how many assets and open notes it holds, **↑↓ / J K** skip it, and the app remembers which folders are collapsed for each project. While you type in the filter box, every folder opens so you see all matches.
 - **Orbit** (or **C**) circles the camera around a 3D model. Speed (seconds per turn) and direction are in the inspector. Dragging takes over and the orbit resumes when you let go. Restoring a note's view always stops orbiting.
 - **Notes on info items:** hover any row in the inspector's Info box (triangles, size, texel density per mesh, textures, warnings…) and click **✎** to write a note about that item. The note records the item and its value at the time (CLI: `- about: Texel density: barrel_0 = 320.8 px/m`). Rows with active notes show a badge; click it to jump to the note.
 - **Go to view** on a note restores the exact camera, frame, lighting and settings from when it was written.
@@ -127,7 +128,7 @@ The model inspector shows size in metres, triangle/vertex/material counts, bones
 
 Folders that are never scanned: tooling and version control (`node_modules`, `.git`, …), build output (`dist`, `build`, `Build(s)`, `out`) and the generated folders of Godot (`.godot`, `.import`), Unity (`Library`, `Temp`, `Logs`, `obj`, `UserSettings`) and Unreal (`Intermediate`, `Saved`, `DerivedDataCache`, `Binaries`). Add more with `ignore` in the config.
 
-Optional `review.config.json` in the root:
+Optional `review.config.json` in the root. **Project settings** (the gear button in the toolbar) edits it in the app: name, default author, texel density, pixels per unit, units per metre and ignored folders. It can also remove saved lighting presets and bloom. Saving writes only the settings you changed, and keeps any other keys in the file. You can also edit the file by hand:
 
 ```json
 {

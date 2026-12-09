@@ -21,6 +21,8 @@ import type {
   NoteWithState,
   NoteStatus,
   ReviewConfig,
+  ConfigPatch,
+  LightRig,
 } from '../shared/types.ts';
 import { buildSheetJson, sheetErrors, type SheetSpec } from '../shared/sheetBuilder.ts';
 import { imageSize } from './imageSize.ts';
@@ -101,16 +103,16 @@ export class ReviewStore {
    * Merge a patch into the config file, keeping everything else in it. `lighting` is merged
    * per preset; a preset set to null is removed. Any other key set to null is removed.
    */
-  updateConfig(patch: { [K in keyof ReviewConfig]?: ReviewConfig[K] | null }): ReviewConfig {
+  updateConfig(patch: ConfigPatch): ReviewConfig {
     const file = this.configPath();
     let current: ReviewConfig = {};
     if (fs.existsSync(file)) current = JSON.parse(fs.readFileSync(file, 'utf8'));
     const next = { ...current, ...patch } as ReviewConfig & Record<string, unknown>;
     for (const [k, v] of Object.entries(patch)) if (v === null) delete next[k];
     if (patch.lighting) {
-      const lighting = { ...current.lighting, ...patch.lighting };
-      for (const [k, v] of Object.entries(lighting)) if (v === null) delete lighting[k];
-      next.lighting = lighting;
+      const lighting: Record<string, LightRig | null | undefined> = { ...current.lighting, ...patch.lighting };
+      for (const [k, v] of Object.entries(lighting)) if (v == null) delete lighting[k];
+      next.lighting = lighting as Record<string, LightRig>;
       if (!Object.keys(lighting).length) delete next.lighting;
     }
     atomicWrite(file, JSON.stringify(next, null, 2) + '\n');
