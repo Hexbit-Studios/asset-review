@@ -6,6 +6,7 @@ import http from 'node:http';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { createReviewApp, safeJoin, sendFile } from './app.ts';
+import { closeHttpServer } from './shutdown.ts';
 
 export interface ServeOptions {
   root: string;
@@ -17,6 +18,12 @@ export interface ServeOptions {
 
 export interface RunningServer {
   url: string;
+  /**
+   * Stop serving: stop listening, end the live-update stream and drop open connections (a viewer
+   * tab keeps some open indefinitely). Quick; the file watcher keeps running.
+   */
+  closeHttp(): Promise<void>;
+  /** closeHttp(), then stop the file watcher (which blocks the event loop for a while on macOS). */
   close(): Promise<void>;
 }
 
@@ -48,11 +55,20 @@ export async function startServer(opts: ServeOptions): Promise<RunningServer> {
   const port = await listen(server, opts.port ?? 5199, host);
   const url = `http://${host === '0.0.0.0' || host === '::' ? 'localhost' : host}:${port}/`;
   if (opts.open) openBrowser(url);
+  let httpClosed: Promise<void> | undefined;
+  const closeHttp = () => {
+    if (!httpClosed) {
+      app.closeEvents();
+      httpClosed = closeHttpServer(server);
+    }
+    return httpClosed;
+  };
   return {
     url,
+    closeHttp,
     async close() {
+      await closeHttp();
       await app.close();
-      await new Promise<void>((resolve) => server.close(() => resolve()));
     },
   };
 }
