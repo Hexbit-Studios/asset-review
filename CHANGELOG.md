@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.0
+
+Features
+- **Folders in the asset list collapse.** Click a folder's name to collapse or expand it, or use the button next to the project name to collapse or expand all of them. A collapsed folder shows how many assets and open notes it holds, and is marked when it hides the selected asset. **↑↓ / J K** skip collapsed folders, and opening an asset from a note or a link expands its folder. The app remembers which folders are collapsed for each project. While you type in the filter box, every folder opens so you see all matches.
+- **Project settings in the app.** The gear button in the toolbar edits `review.config.json`: name, default author, texel density, pixels per unit, units per metre and ignored folders. It can also remove saved lighting presets and bloom, which brings back the built-in values. Saving writes only the settings you changed and keeps any other keys in the file, and the asset list updates straight away when the ignored folders change. The server now checks every config value it writes and refuses bad ones: numbers that aren't positive, and ignore entries that leave the project.
+
 ## 0.3.3
 
 Fixes
