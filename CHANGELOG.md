@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.5.0
 
 Changes
 - **The viewport toolbar fits on one row.** Its controls come in groups (camera, look, display, overlays) that wrap as whole groups instead of breaking apart, so a narrow window gets two tidy rows instead of a column of dropdowns. With both side panels open, everything fits on one row in a 1280 px window. The camera-view picker, the screenshot button and the toggles are compact icon buttons whose tooltips give the name, the shortcut and what they do. The background picker shows a swatch and the pixelate picker shows its divisor (*÷4*). When the toolbar is narrow (about 46rem), Bloom, Grid, Human and Skeleton fold into one *Overlays* menu that shows how many are on.
