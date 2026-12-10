@@ -2,7 +2,7 @@
 
 A project-agnostic viewer for reviewing game art: 3D meshes, sprites, sprite sheets, sprite stacks and Aseprite files. You can leave screenshot notes on anything you're looking at. Notes are plain files in the reviewed folder, so an artist, a contractor or a coding agent can read them, act on them and reply.
 
-![A skinned character mid-walk under the Neon night lighting preset, with the asset list on the left and the inspector showing model stats and the lighting editor on the right](docs/screenshots/overview.png)
+![A low-poly robot mid-wave under the Studio lighting preset, with the asset list on the left and the inspector showing model stats, face morph targets and the lighting editor on the right](docs/screenshots/overview.png)
 
 ## Quick start
 
@@ -63,7 +63,7 @@ Each note is its own file, so concurrent notes rarely conflict. Screenshots are 
 - Every clip in a glb/gltf/fbx/.blend is listed in the timeline: skeletal (skinned), morph-target and object animation. You can play, pause, scrub, step frame by frame (← →), change speed, and toggle looping. **X** shows the skeleton.
 - glTF stores no frame rate, so it's detected from the key times (Blender exports a key on every frame). Steps and frame numbers use that rate, for example `f13 / 25 @24fps`.
 - **In place** (or **R**) removes the root's horizontal travel so walk and run cycles play on the spot. The vertical bob is kept. It only appears when a clip actually moves its root, and it works through rotated or scaled armatures (Mixamo FBX, Blender).
-- **Crossfade preview**: pick a second clip in the timeline (**→ walk**) to judge the transition. The preview plays the first clip once, fades over the chosen duration (shown on the scrub bar), then plays the second clip once, and loops. **sync** keeps both clips at the same point in their cycle, with the cycle length easing between them, as engines do for walk ↔ run. Scrubbing, frame steps and notes all work during the blend.
+- **Crossfade preview**: pick a second clip in the timeline's crossfade menu (the blend icon next to the clip, then **→ walk**) to judge the transition. The preview plays the first clip once, fades over the chosen duration (shown on the scrub bar), then plays the second clip once, and loops. **sync** keeps both clips at the same point in their cycle, with the cycle length easing between them, as engines do for walk ↔ run. Scrubbing, frame steps and notes all work during the blend.
 - Blender: each action must be pushed to an NLA track or have a fake user, or only the active action gets exported. `scripts/blender/android.py` shows the pattern.
 - **Morph targets** (Blender shape keys, blend shapes) get a 0–1 slider each in the inspector, grouped per object, with **Reset all** back to the weights stored in the file. The Info box counts them. Notes record the weights, so **Go to view** restores the exact shape. Weights the current clip animates are overridden by it, and the section says which clip. `scripts/blender/slime.py` builds an example.
 
@@ -89,8 +89,8 @@ Like lighting, edits are kept in your browser (**edited**) until **Save to proje
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/screenshots/note-composer.png" alt="The new-note dialog with a screenshot of a turret and a marker on its glowing visor"></td>
-    <td width="50%"><img src="docs/screenshots/notes.png" alt="A note thread on the turret: the reviewer's note marked addressed, a reply explaining the fix, and the note's marker shown in the viewport"></td>
+    <td width="50%"><img src="docs/screenshots/note-composer.png" alt="The new-note dialog with a screenshot of a brass lantern and a marker on its glass"></td>
+    <td width="50%"><img src="docs/screenshots/notes.png" alt="A note thread on the lantern: the reviewer's note marked addressed, a reply explaining the fix, and the note's marker shown in the viewport"></td>
   </tr>
   <tr>
     <td>Press <b>N</b> over the problem: the screenshot and marker are captured instantly.</td>
@@ -101,7 +101,7 @@ Like lighting, edits are kept in your browser (**edited**) until **Save to proje
 - **N**: new note. The viewport is captured the moment you press it, with a marker where your cursor was. Click the image to add more markers, or draw arrows, ellipses and freehand lines in a few colours (**⌘/Ctrl+Z** undoes), type, then press Enter. Drawings are burned into the note's screenshot, stored as vectors in the note (`asset-review notes` lists them with coordinates) and shown over the viewport on **Go to view**. Saving marks the asset *needs work*.
 - **P**: screenshot to `.review/shots/` and the clipboard.
 - **A / W**: mark the asset approved / needs work. **↑↓** or **J K** move between assets.
-- Folders in the asset list collapse: click a folder's name, or use the button next to the project name to collapse or expand them all. A collapsed folder shows how many assets and open notes it holds, **↑↓ / J K** skip it, and the app remembers which folders are collapsed for each project. While you type in the filter box, every folder opens so you see all matches.
+- Folders in the asset list collapse: click a folder's name, or use the button at the bottom of the list to collapse or expand them all. A collapsed folder shows how many assets and open notes it holds, **↑↓ / J K** skip it, and the app remembers which folders are collapsed for each project. While you type in the filter box, every folder opens so you see all matches.
 - **Orbit** (or **C**) circles the camera around a 3D model. Speed (seconds per turn) and direction are in the inspector. Dragging takes over and the orbit resumes when you let go. Restoring a note's view always stops orbiting.
 - **Notes on info items:** hover any row in the inspector's Info box (triangles, size, texel density per mesh, textures, warnings…) and click **✎** to write a note about that item. The note records the item and its value at the time (CLI: `- about: Texel density: barrel_0 = 320.8 px/m`). Rows with active notes show a badge; click it to jump to the note.
 - **Go to view** on a note restores the exact camera, frame, lighting and settings from when it was written.
@@ -109,7 +109,7 @@ Like lighting, edits are kept in your browser (**edited**) until **Save to proje
 - When an asset changes on disk it reloads in place and keeps your camera. Notes written before the change are tagged **updated since**. The check compares file contents, so re-saving or re-exporting an identical file doesn't trigger it.
 - If an asset is moved or deleted, its notes stay: they're tagged **asset missing** and listed under *missing assets* at the bottom of the asset list.
 - Drag files or folders onto the window to copy them into `_inbox/` (handy for contractor deliveries).
-- The interface follows your OS light/dark setting. **T** (or the toolbar button) cycles Auto → Light → Dark, remembered per browser. The viewport background is a separate review setting (**B**), so screenshots look the same in either theme. It defaults to Mid grey for 3D models and Checker for 2D art, and each remembers its own choice.
+- The interface follows your OS light/dark setting. **T** (or the theme button next to the project name) cycles Auto → Light → Dark, remembered per browser. The viewport background is a separate review setting (**B**), so screenshots look the same in either theme. It defaults to Mid grey for 3D models and Checker for 2D art, and each remembers its own choice.
 - Press **?** for every shortcut: playback, view presets, lighting (studio / day / night / neon night / flat, plus your own), display modes (albedo, wireframe, UV checker, normals), pixelate, onion skin, whole sheet with frame grid, 1.75 m human for scale.
 
 The model inspector shows size in metres, triangle/vertex/material counts, bones, textures, and **texel density** (px/m, area weighted, overall and per mesh). Set `texelDensity` in the config to flag meshes that are more than about 1.4× off target.
@@ -128,7 +128,7 @@ The model inspector shows size in metres, triangle/vertex/material counts, bones
 
 Folders that are never scanned: tooling and version control (`node_modules`, `.git`, …), build output (`dist`, `build`, `Build(s)`, `out`) and the generated folders of Godot (`.godot`, `.import`), Unity (`Library`, `Temp`, `Logs`, `obj`, `UserSettings`) and Unreal (`Intermediate`, `Saved`, `DerivedDataCache`, `Binaries`). Add more with `ignore` in the config.
 
-Optional `review.config.json` in the root. **Project settings** (the gear button in the toolbar) edits it in the app: name, default author, texel density, pixels per unit, units per metre and ignored folders. It can also remove saved lighting presets and bloom. Saving writes only the settings you changed, and keeps any other keys in the file. You can also edit the file by hand:
+Optional `review.config.json` in the root. **Project settings** (the gear button next to the project name) edits it in the app: name, default author, texel density, pixels per unit, units per metre and ignored folders. It can also remove saved lighting presets and bloom. Saving writes only the settings you changed, and keeps any other keys in the file. You can also edit the file by hand:
 
 ```json
 {
@@ -164,7 +164,7 @@ pnpm dev          # review ./examples with the Vite dev server (hot reload of th
 pnpm build        # UI → dist/client, CLI + server → dist/node
 pnpm start        # run the built production server on ./examples
 pnpm test && pnpm typecheck
-pnpm fixtures     # regenerate examples/ (needs Blender for the Blender-made models)
+pnpm fixtures     # regenerate examples/ (needs Blender for the Blender-made models; robot.glb and lantern.glb are CC0 downloads, see examples/models/CREDITS.md)
 pnpm screenshots  # regenerate docs/screenshots from the examples (needs Chrome, or `npx playwright-core install chromium`)
 ```
 

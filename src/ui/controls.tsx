@@ -1,11 +1,32 @@
 // Shared form building blocks on top of shadcn/ui.
 
-import { useState, type ReactNode } from 'react';
+import { useState, type ReactElement, type ReactNode } from 'react';
 import { ChevronRight } from 'lucide-react';
 import { Slider as UISlider } from '@/components/ui/slider';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
+import { Kbd } from '@/components/ui/kbd';
 import { cn } from '@/lib/utils';
+
+/**
+ * Tooltip naming a control, with its shortcut as a key cap and an optional line of detail.
+ * Used on icon-only buttons, where a native title would be slow and unstyled.
+ */
+export function Hint(props: { label: string; keys?: string; detail?: string; side?: 'top' | 'bottom' | 'left' | 'right'; children: ReactElement }) {
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>{props.children}</TooltipTrigger>
+      <TooltipContent side={props.side ?? 'bottom'} className="max-w-72 flex-col items-start gap-0.5">
+        <span className="flex items-center gap-1.5 font-medium">
+          {props.label}
+          {props.keys && <Kbd>{props.keys}</Kbd>}
+        </span>
+        {props.detail && <span className="opacity-75">{props.detail}</span>}
+      </TooltipContent>
+    </Tooltip>
+  );
+}
 
 /** Labelled slider with the current value. */
 export function Slider(props: {
@@ -94,7 +115,9 @@ export function AppSelect(props: {
   onChange: (v: string) => void;
   options: SelectOption[];
   title?: string;
-  placeholder?: string;
+  placeholder?: ReactNode;
+  /** Shown in the trigger instead of the chosen option's label (e.g. a swatch or an icon). */
+  display?: ReactNode;
   className?: string;
   size?: 'sm' | 'default';
 }) {
@@ -107,7 +130,7 @@ export function AppSelect(props: {
   return (
     <Select value={props.value} onValueChange={props.onChange}>
       <SelectTrigger size={props.size ?? 'sm'} title={props.title} aria-label={props.title} className={props.className}>
-        <SelectValue placeholder={props.placeholder} />
+        <SelectValue placeholder={props.placeholder}>{props.display}</SelectValue>
       </SelectTrigger>
       <SelectContent position="popper" onCloseAutoFocus={(e) => e.preventDefault()}>
         {[...groups].map(([g, opts]) => (

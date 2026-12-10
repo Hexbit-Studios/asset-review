@@ -49,43 +49,39 @@ try {
 
 // ---------------------------------------------------------------- scenes
 
-/** A skinned character mid-walk under Neon night. */
+/** The robot (CC0, Quaternius) mid-wave under Studio, with its face morph targets in the inspector. */
 async function overview(b: Browser) {
-  const page = await open(b, 'models/android.glb', { theme: 'dark', settings: { lighting: 'neon', bgModel: 'dark' } });
+  const page = await open(b, 'models/robot.glb', { theme: 'dark', settings: { lighting: 'studio', bgModel: 'dark' } });
   await page.evaluate(() => {
-    const pb = viewer().content.playback;
-    pb.setClip(pb.state().clips.findIndex((c: { name: string }) => c.name === 'walk'));
-    pb.setInPlace(true);
+    const v = viewer();
+    const pb = v.content.playback;
+    pb.setClip(pb.state().clips.findIndex((c: { name: string }) => c.name === 'Wave'));
     pb.pause();
-    pb.seek(8 / 24);
+    pb.seek(0.6);
+    // Pull back a little so the raised arm and the feet stay in frame.
+    v.camera.position.sub(v.controls.target).multiplyScalar(1.2).add(v.controls.target);
+    v.controls.update();
   });
   await shoot(page, 'overview');
 }
 
-/** The note dialog with a marker on the turret's visor, then the note's thread once a reply came back. */
+/** The note dialog with a marker on the lantern's glass (CC0, Poly Haven), then the note's thread once a reply came back. */
 async function notes(b: Browser) {
-  const page = await open(b, 'models/turret.glb', { theme: 'dark', settings: { lighting: 'neon', bgModel: 'dark' } });
-  await page.evaluate(() => {
-    const pb = viewer().content.playback;
-    pb.setClip(pb.state().clips.findIndex((c: { name: string }) => c.name === 'scan'));
-    pb.pause();
-    pb.seek(0);
-  });
+  const page = await open(b, 'models/lantern.glb', { theme: 'dark', settings: { lighting: 'night', bgModel: 'dark' } });
   await settle(page);
-  // Point at the visor and press N: the note gets a marker under the cursor.
-  const eye = await page.evaluate(() => {
+  // Point at the glass and press N: the note gets a marker under the cursor.
+  const glass = await page.evaluate(() => {
     const v = viewer();
-    // Centre of the visor mesh (the object's origin is elsewhere).
-    let eye: any;
-    v.content.root.traverse((o: any) => !eye && o.isMesh && (o.name === 'eye' || o.parent?.name === 'eye') && (eye = o));
-    eye.geometry.computeBoundingBox();
-    const p = eye.localToWorld(eye.geometry.boundingBox.getCenter(v.camera.position.clone())).project(v.camera);
+    let glass: any;
+    v.content.root.traverse((o: any) => !glass && o.isMesh && /glass/i.test(o.name + (o.parent?.name ?? '')) && (glass = o));
+    glass.geometry.computeBoundingBox();
+    const p = glass.localToWorld(glass.geometry.boundingBox.getCenter(v.camera.position.clone())).project(v.camera);
     const r = v.renderer.domElement.getBoundingClientRect();
     return { x: r.left + ((p.x + 1) / 2) * r.width, y: r.top + ((1 - p.y) / 2) * r.height };
   });
-  await page.mouse.move(eye.x, eye.y);
+  await page.mouse.move(glass.x, glass.y);
   await page.keyboard.press('n');
-  const text = 'Visor glow is too hot under neon night. Drop the emission to ~2.5 so the bloom stays on the visor.';
+  const text = 'The glass is perfectly clear, so the lantern reads as brand new. Add a smoky tint and soot near the top.';
   await page.getByRole('dialog').getByRole('textbox').fill(text);
   await shoot(page, 'note-composer');
 
@@ -96,7 +92,7 @@ async function notes(b: Browser) {
   const note = store.listNotes().find((n) => n.text === text)!;
   store.updateNote(note.id, {
     status: 'addressed',
-    reply: { author: 'claude', text: 'Dropped the visor emission from 4.0 to 2.5 and re-exported. The glow now stays on the visor under Neon night.' },
+    reply: { author: 'claude', text: 'Tinted the glass light smoke grey and added a soot gradient to the top third of its roughness map, then re-exported.' },
   });
   await page.getByRole('tab', { name: 'Notes' }).click();
   await page.getByText('ADDRESSED', { exact: false }).first().waitFor();

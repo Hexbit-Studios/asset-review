@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type FocusEvent, type MouseEvent, type ReactNode } from 'react';
 import { toast } from 'sonner';
 import { useDefaultLayout } from 'react-resizable-panels';
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from '@/components/ui/resizable';
@@ -111,6 +111,24 @@ export function App() {
   const theme = useTheme();
   // Remembers the panel widths between sessions.
   const panelLayout = useDefaultLayout({ id: 'asset-review-layout', storage: localStorage });
+
+  // A mouse click on a side-panel tab hands focus back to the page, as dropdowns do: a focused
+  // tab would take ← → (switching tabs instead of stepping frames). Radix also focuses the tab
+  // from script on mousedown, which Chrome treats like keyboard focus and draws the focus ring
+  // for, so that focus is dropped straight away. Keyboard focus (Tab) is left alone.
+  const tabPointer = useRef(false);
+  const tabFocusProps = {
+    onPointerDown: () => (tabPointer.current = true),
+    onPointerUp: () => (tabPointer.current = false),
+    onPointerCancel: () => (tabPointer.current = false),
+    onFocus: (e: FocusEvent<HTMLElement>) => {
+      if (!tabPointer.current) return;
+      tabPointer.current = false;
+      e.currentTarget.blur();
+    },
+    // detail is 0 for clicks made with Enter / Space.
+    onClick: (e: MouseEvent<HTMLElement>) => e.detail > 0 && e.currentTarget.blur(),
+  };
 
   const viewportRef = useRef<HTMLDivElement>(null);
   const viewerRef = useRef<Viewer | null>(null);
@@ -590,6 +608,10 @@ export function App() {
             searching={searching}
             onCollapse={folders.setFolder}
             onCollapseAll={folders.setAll}
+            theme={theme.pref}
+            onTheme={theme.cycle}
+            onSettings={() => setConfigOpen(true)}
+            onHelp={() => setHelp(true)}
             onSelect={(p) => {
               setSelected(p);
               setFocusedNote(null);
@@ -615,10 +637,6 @@ export function App() {
               }}
               onNote={() => startNote()}
               onScreenshot={screenshot}
-              onHelp={() => setHelp(true)}
-              onSettings={() => setConfigOpen(true)}
-              theme={theme.pref}
-              onTheme={theme.cycle}
             />
             <div
               className={cn('relative min-h-0 flex-1 cursor-crosshair overflow-hidden', dragging && 'outline-2 -outline-offset-4 outline-primary outline-dashed')}
@@ -662,8 +680,10 @@ export function App() {
         <ResizablePanel id="side" defaultSize="22rem" minSize="16rem" maxSize="40rem">
           <Tabs value={tab} onValueChange={(v) => setTab(v as typeof tab)} className="flex h-full min-h-0 flex-col gap-0 bg-card">
             <TabsList className="m-2 w-[calc(100%-1rem)] shrink-0">
-              <TabsTrigger value="inspect">Inspect</TabsTrigger>
-              <TabsTrigger value="notes">
+              <TabsTrigger value="inspect" {...tabFocusProps}>
+                Inspect
+              </TabsTrigger>
+              <TabsTrigger value="notes" {...tabFocusProps}>
                 Notes {openOnAsset > 0 && <Badge className="h-4 min-w-4 px-1 text-[0.7rem]">{openOnAsset}</Badge>}
               </TabsTrigger>
             </TabsList>
@@ -726,6 +746,7 @@ export function App() {
                 onOpenImage={setLightbox}
                 onChanged={(n) => setNotes((all) => all.map((x) => (x.id === n.id ? { ...n, assetState: x.assetState } : x)))}
                 onDeleted={(id) => setNotes((all) => all.filter((x) => x.id !== id))}
+                onNew={entry ? () => startNote() : undefined}
               />
             </TabsContent>
           </Tabs>
@@ -748,7 +769,7 @@ export function App() {
         />
       )}
       {lightbox && <Lightbox src={lightbox} onClose={() => setLightbox(null)} />}
-      <Toaster theme={theme.resolved} position="bottom-center" />
+      <Toaster theme={theme.resolved} position="top-center" offset="3.5rem" />
     </div>
     </TooltipProvider>
   );

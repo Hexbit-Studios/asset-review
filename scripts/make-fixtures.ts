@@ -1,4 +1,6 @@
 // Generates example assets covering every loader path. Run: pnpm fixtures [outDir]
+// models/robot.glb and models/lantern.glb are third-party CC0 downloads, not generated here
+// (see examples/models/CREDITS.md); this script leaves them alone.
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';

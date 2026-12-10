@@ -1,5 +1,20 @@
 # Changelog
 
+## Unreleased
+
+Changes
+- **The viewport toolbar fits on one row.** Its controls come in groups (camera, look, display, overlays) that wrap as whole groups instead of breaking apart, so a narrow window gets two tidy rows instead of a column of dropdowns. With both side panels open, everything fits on one row in a 1280 px window. The camera-view picker, the screenshot button and the toggles are compact icon buttons whose tooltips give the name, the shortcut and what they do. The background picker shows a swatch and the pixelate picker shows its divisor (*÷4*). When the toolbar is narrow (about 46rem), Bloom, Grid, Human and Skeleton fold into one *Overlays* menu that shows how many are on.
+- **Theme, project settings and help moved next to the project name** at the top of the asset list, since they're about the app, not the viewport. *Collapse / expand all folders* moved to the bottom of the list (it was easy to mistake for a close button), and the footer reads *15 assets* or *3 of 15 assets*.
+- **Quieter asset rows.** Unreviewed assets show a faint ring instead of a grey dot, so *needs work* (amber) and *approved* (green) stand out. The filter toggle is now labelled *Open notes*. In the inspector, the selected *Unreviewed* button is neutral grey instead of magenta.
+- **Note cards separate looking from answering.** *Go to view* and *Compare* sit together; the reply box and the status buttons sit in the card's footer, with the expected next step marked (*Looks good, resolve* in green). Dates are shorter (*Dec 9, 2026, 6:11 AM*, the full time on hover). An empty Notes tab explains how to leave a note, has a *New note* button, and offers *Show N closed* when only resolved notes are hidden.
+- **The timeline fits on one row** in a 1280 px window. *Loop* and *In place* are icon toggles (with **R** still toggling in place), the crossfade picker is an icon until a target clip is picked, and the readout shows frames and fps (`f8 / 25 @24fps`), with the exact time on hover.
+- **Shortcuts (?) are grouped** into Review, Playback, Camera, Look and App, in two columns, with each key shown as its own key cap.
+- Toasts appear at the top of the viewport, clear of the timeline and the note banner.
+- **Two real models in the examples**, both CC0: Quaternius's robot (`robot.glb`: skinned, 14 clips, face morph targets) and Poly Haven's brass lantern (`lantern.glb`: PBR textures, transmissive glass). The README screenshots use them. Credits are in `examples/models/CREDITS.md`.
+
+Fixes
+- Clicking the Inspect / Notes tabs no longer leaves them focused. Chrome drew its keyboard focus ring after a mouse click, and the focused tab took ← → (switching tabs instead of stepping frames).
+
 ## 0.4.0
 
 Features
