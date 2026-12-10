@@ -10,6 +10,7 @@ Changes
 - **The timeline fits on one row** in a 1280 px window. *Loop* and *In place* are icon toggles (with **R** still toggling in place), the crossfade picker is an icon until a target clip is picked, and the readout shows frames and fps (`f8 / 25 @24fps`), with the exact time on hover.
 - **Shortcuts (?) are grouped** into Review, Playback, Camera, Look and App, in two columns, with each key shown as its own key cap.
 - Toasts appear at the top of the viewport, clear of the timeline and the note banner.
+- **Two real models in the examples**, both CC0: Quaternius's robot (`robot.glb`: skinned, 14 clips, face morph targets) and Poly Haven's brass lantern (`lantern.glb`: PBR textures, transmissive glass). The README screenshots use them. Credits are in `examples/models/CREDITS.md`.
 
 Fixes
 - Clicking the Inspect / Notes tabs no longer leaves them focused. Chrome drew its keyboard focus ring after a mouse click, and the focused tab took ← → (switching tabs instead of stepping frames).

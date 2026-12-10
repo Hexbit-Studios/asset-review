@@ -2,7 +2,7 @@
 
 A project-agnostic viewer for reviewing game art: 3D meshes, sprites, sprite sheets, sprite stacks and Aseprite files. You can leave screenshot notes on anything you're looking at. Notes are plain files in the reviewed folder, so an artist, a contractor or a coding agent can read them, act on them and reply.
 
-![A skinned character mid-walk under the Neon night lighting preset, with the asset list on the left and the inspector showing model stats and the lighting editor on the right](docs/screenshots/overview.png)
+![A low-poly robot mid-wave under the Studio lighting preset, with the asset list on the left and the inspector showing model stats, face morph targets and the lighting editor on the right](docs/screenshots/overview.png)
 
 ## Quick start
 
@@ -89,8 +89,8 @@ Like lighting, edits are kept in your browser (**edited**) until **Save to proje
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/screenshots/note-composer.png" alt="The new-note dialog with a screenshot of a turret and a marker on its glowing visor"></td>
-    <td width="50%"><img src="docs/screenshots/notes.png" alt="A note thread on the turret: the reviewer's note marked addressed, a reply explaining the fix, and the note's marker shown in the viewport"></td>
+    <td width="50%"><img src="docs/screenshots/note-composer.png" alt="The new-note dialog with a screenshot of a brass lantern and a marker on its glass"></td>
+    <td width="50%"><img src="docs/screenshots/notes.png" alt="A note thread on the lantern: the reviewer's note marked addressed, a reply explaining the fix, and the note's marker shown in the viewport"></td>
   </tr>
   <tr>
     <td>Press <b>N</b> over the problem: the screenshot and marker are captured instantly.</td>
@@ -164,7 +164,7 @@ pnpm dev          # review ./examples with the Vite dev server (hot reload of th
 pnpm build        # UI → dist/client, CLI + server → dist/node
 pnpm start        # run the built production server on ./examples
 pnpm test && pnpm typecheck
-pnpm fixtures     # regenerate examples/ (needs Blender for the Blender-made models)
+pnpm fixtures     # regenerate examples/ (needs Blender for the Blender-made models; robot.glb and lantern.glb are CC0 downloads, see examples/models/CREDITS.md)
 pnpm screenshots  # regenerate docs/screenshots from the examples (needs Chrome, or `npx playwright-core install chromium`)
 ```
 
