@@ -1,6 +1,6 @@
 {
   "name": "@hexbit/asset-review",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "description": "Review 3D models, sprites, sprite stacks and Aseprite files with screenshot notes that live in your repo.",
   "keywords": [
     "game-dev",
@@ -14,7 +14,7 @@
     "review",
     "blender"
   ],
-  "homepage": "https://github.com/Hexbit-Studios/asset-review#readme",
+  "homepage": "https://hexbitstudios.com/apps/asset-review",
   "bugs": {
     "url": "https://github.com/Hexbit-Studios/asset-review/issues"
   },

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.5.1
+
+Changes
+- The npm package's homepage is now https://hexbitstudios.com/apps/asset-review.
+
 ## 0.5.0
 
 Changes
